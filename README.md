@@ -29,7 +29,7 @@ Select any text in an assistant reply to annotate it (the annotation body may be
 >    `innerText`), so a turn is identified by the quoted source text rather than only a count.
 >    The pipes also separate annotation text from the user's own question. Hovering the chip still
 >    shows every annotation and the total count.
-> 2. **Interaction prototype** (1.4.11-fork.9, 2026-12-18): settings switches, annotate-on-select,
+> 2. **Interaction prototype** (1.4.11-fork.10, 2026-12-18): settings switches, annotate-on-select,
 >    and voice input in the annotation box. These switches default to on and live under **Settings**
 >    in the annotation box header:
 >    - *Annotate on select*: selecting text opens the annotation box directly instead of the
@@ -168,6 +168,7 @@ npm run check   # build + syntax checks + tests
 
 | Version | Highlights |
 |---|---|
+| v1.4.11-fork.10 | Popup left edge and width now match the body column exactly; top boundary uses the conversation scrollport instead of misidentifying content headers (edited-files/reasoning blocks), also fixing marker clipping |
 | v1.4.11-fork.9 | Pending-annotation popup always above the chip, same width as the body column, all text follows --dsh-content-font-size, and scroll position is remembered |
 | v1.4.11-fork.8 | Pending-annotation hover panel widened to 420px with a 180px minimum height, extending left while right-aligned to the Annotations ×N chip |
 | v1.4.11-fork.7 | Bubble tag no longer starts with a pipe (`passage|`); drag-selected text waits for mouse release before opening the annotation box; voice input inserts at the textarea caret/selection and keeps the selection |

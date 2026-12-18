@@ -2643,13 +2643,14 @@ window.__ModuleLoader__.load({
       /** 按 CSS Modules local 名取宿主元素的可见矩形：类名形如 `wSkVaW_header`
        *  （哈希前缀随版本变），故认「以 _<local> 收尾的 class token」，
        *  headerActions / composerSeatInner 这类同前缀兄弟名不会被误认。 */
-      function hostLocalRects(local) {
+      function hostLocalRects(local, excludeInside) {
         var out = []
         var found = document.querySelectorAll('[class*="_' + local + '"]')
         var re = new RegExp('(^|\\s)[^\\s]*_' + local + '(\\s|$)')
         for (var i = 0; i < found.length; i++) {
           var cls = found[i].getAttribute('class') || ''
           if (!re.test(cls)) continue
+          if (excludeInside !== undefined && excludeInside !== null && excludeInside.contains(found[i])) continue
           var r = found[i].getBoundingClientRect()
           if (r.width <= 0 || r.height <= 0) continue
           if (r.bottom <= 0 || r.top >= window.innerHeight) continue
@@ -2690,7 +2691,10 @@ window.__ModuleLoader__.load({
        *  侧边栏自己的头——故逐个矩形与会话列求交，完全在列外的直接丢弃。 */
       function hostHeaderRects() {
         var col = conversationColumnRange()
-        var rects = hostLocalRects('header')
+        // 只认会话滚动区之外的页面头部；会话内的思考块、文件变更卡片等
+        // 组件也可能有 _header 类名，不能当页面头部（否则会限制浮窗/裁切标记）。
+        var scroller = document.querySelector('[data-conversation-scroll]')
+        var rects = hostLocalRects('header', scroller)
         if (col === null) return []
         var out = []
         for (var i = 0; i < rects.length; i++) {
@@ -3306,22 +3310,17 @@ window.__ModuleLoader__.load({
       })
       chipLayer.addEventListener('mouseleave', function () { scheduleHide(chipLayer) })
 
-      /** 正文列（DSH 消息列）的宽度；找不到宿主布局时退回 420px。 */
-      function bodyContentWidth() {
-        var best = 0
+      /** 正文列（DSH 消息列）的矩形；找不到宿主布局时返回 null。 */
+      function bodyContentRect() {
+        var best = null
         var columns = document.querySelectorAll('[data-chat-flow]')
         for (var i = 0; i < columns.length; i++) {
           var rect = columns[i].getBoundingClientRect()
-          if (rect.width > best) best = rect.width
+          if (rect.width > 0 && (best === null || rect.width > best.width)) {
+            best = { left: rect.left, width: rect.width }
+          }
         }
-        if (best > 0) return best
-        var scroller = document.querySelector('[data-conversation-scroll]')
-        if (scroller !== null) {
-          var raw = window.getComputedStyle(scroller).getPropertyValue('--dsh-chat-content-width')
-          var parsed = parseFloat(raw)
-          if (parsed > 0) return parsed
-        }
-        return 420
+        return best
       }
 
       function showChipTip() {
@@ -3364,19 +3363,30 @@ window.__ModuleLoader__.load({
           item.appendChild(del)
           el.appendChild(item)
         }
+        var content = bodyContentRect()
         var r2 = chipLayer.getBoundingClientRect()
-        var w2 = Math.max(240, Math.min(bodyContentWidth(), window.innerWidth - 16))
         var gap = 8
-        // 右边缘对齐胶囊，向左扩展；空间不够时再钳回视口内。
-        var left2 = Math.max(8, Math.min(r2.right - w2, window.innerWidth - w2 - 8))
+        var w2
+        var left2
+        if (content !== null) {
+          // 与正文列完全同宽同左边界；面板仍位于胶囊上方。
+          w2 = Math.max(240, Math.min(content.width, window.innerWidth - 16))
+          left2 = Math.max(8, Math.min(content.left, window.innerWidth - w2 - 8))
+        } else {
+          w2 = Math.max(240, Math.min(420, window.innerWidth - 16))
+          // 找不到正文列时退回：右边缘对齐胶囊，向左展开。
+          left2 = Math.max(8, Math.min(r2.right - w2, window.innerWidth - w2 - 8))
+        }
         // 浮窗只允许出现在正文可见区里（避开会话头部与整块输入区）：批注条数多
         // 时先把它限制在这个高度内、内部滚动——否则十来个批注会把浮窗顶出屏幕
         // 或压到输入框上，看起来就是"浮窗显示错乱"。
         var topLimit = gap
-        var heads = hostHeaderRects()
-        for (var hi = 0; hi < heads.length; hi++) {
-          if (left2 + w2 <= heads[hi].left || left2 >= heads[hi].right) continue
-          if (heads[hi].bottom + gap > topLimit) topLimit = heads[hi].bottom + gap
+        // 上边界用会话滚动区上沿，而不是扫所有 _header 类名（会话内
+        // 思考块/文件变更卡片的 header 会把浮窗错误地卡在正文中间）。
+        var scroller = document.querySelector('[data-conversation-scroll]')
+        if (scroller !== null) {
+          var sr = scroller.getBoundingClientRect()
+          if (sr.height > 0 && sr.top > 0) topLimit = Math.max(gap, Math.round(sr.top) + 4)
         }
         // 强制出现在胶囊上方（只在高度不足时在内部滚动）。
         var room = Math.max(80, Math.round(r2.top - gap - topLimit))
