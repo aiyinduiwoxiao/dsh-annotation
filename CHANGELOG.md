@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.11-fork.6] - 2026-12-18
+
+### 文档 / 显示
+- **气泡标签分隔符改为 ASCII 竖线**：`|第一段原文|`（原来是全角 `〔第一段原文〕`），减少轮标题宽度；客户端注释和标题测试同步更新。
+- **名称更新**：README/文档中的 `dsh-jump` 改为 `dsh-turn`，并添加 dsh-turn 的 Gitee 链接（本地 fork 说明与友情链接）。
+- **第三方声明**：补充 `THIRD_PARTY_NOTICES.md`（DeepSeek 官方语音输入插件与 dsh-quote-annotate-pro 的 MIT 声明）和 `.gitignore`。
+
+### 测试
+- `npm run check`：16/16 通过（气泡标签测试改为竖线分隔符）。
+
 ## [1.4.11-fork.5] - 2026-12-18
 
 ### 交互

@@ -18,19 +18,19 @@
 <img width="2940" height="1770" alt="image" src="https://github.com/user-attachments/assets/8b2610d0-3d00-41be-b314-bac2fe616787" />
 <img width="2940" height="1770" alt="image" src="https://github.com/user-attachments/assets/9b66deea-3786-4296-9b0d-52873a15f5e1" />
 
-Select any text in an assistant reply to annotate it (the annotation body may be left empty = just mark the passage). Annotations accumulate across messages and turns. An **Annotations ×N** chip appears next to the input box — hover to view all annotations, remove them one by one. Press Enter and the annotation block goes to the model together with whatever question is in the input box. **The annotation block never shows up as text in your own message bubble** — before the question you see a `〔annotated passage〕` chip (up to 3 passages, 32 chars each; hover for all of them; hidden before paint, zero flicker). The model replies with `Annotation 1: …` … `Annotation N: …`, one per annotation, and every Annotation label in the reply is a hoverable chip showing the annotated passage and your note.
+Select any text in an assistant reply to annotate it (the annotation body may be left empty = just mark the passage). Annotations accumulate across messages and turns. An **Annotations ×N** chip appears next to the input box — hover to view all annotations, remove them one by one. Press Enter and the annotation block goes to the model together with whatever question is in the input box. **The annotation block never shows up as text in your own message bubble** — before the question you see a `|annotated passage|` chip (up to 3 passages, 32 chars each; hover for all of them; hidden before paint, zero flicker). The model replies with `Annotation 1: …` … `Annotation N: …`, one per annotation, and every Annotation label in the reply is a hoverable chip showing the annotated passage and your note.
 
 > **Local fork (since 2026-11-24, maintained by 刘俊彦（字镇朴）, MIT)**: the package name and browser module id are `dsh-annotation`.
 > Changes from upstream:
 >
-> 1. **Bubble chip** (2026-11-24): instead of `Annotations ×N`,
->    each annotated passage is wrapped in `〔…〕`, e.g. `〔first passage〕 〔second passage〕`.
->    This is for **turn titles** (dsh-jump and other plugins that derive a title from the user row's
+> 1. **Bubble chip** (2026-11-24; ASCII pipe delimiter since 2026-12-18): instead of `Annotations ×N`,
+>    each annotated passage is wrapped in ASCII pipes, e.g. `|first passage| |second passage|`.
+>    This is for **turn titles** ([dsh-turn](https://gitee.com/ljyzp/dsh-turn) and other plugins that derive a title from the user row's
 >    `innerText`), so a turn is identified by the quoted source text rather than only a count.
->    The brackets also separate annotation text from the user's own question. Hovering the chip still
+>    The pipes also separate annotation text from the user's own question. Hovering the chip still
 >    shows every annotation and the total count.
-> 2. **Interaction prototype** (1.4.11-fork.5, 2026-12-18): settings switches, annotate-on-select,
->    and voice input in the annotation box. Both switches default to on and live under **Settings**
+> 2. **Interaction prototype** (1.4.11-fork.6, 2026-12-18): settings switches, annotate-on-select,
+>    and voice input in the annotation box. These switches default to on and live under **Settings**
 >    in the annotation box header:
 >    - *Annotate on select*: selecting text opens the annotation box directly instead of the
 >      "Annotate" toolbar. The auto-opened box does not steal focus from the selection; right-click,
@@ -65,7 +65,7 @@ Sidebar file annotations (DSH 0.1.6-alpha.1): select plain text, Markdown, or co
 | Cross-turn collection | Any number of annotations accumulate across messages/turns, numbered from 1 |
 | "Annotations ×N" chip | Small chip beside the input box; hover shows every annotation, deletable individually |
 | Enter sends with your message | Annotation block + the question in the input box are sent to the model together (the model receives the full content) |
-| Hidden in your bubble | The annotation block is removed from your bubble's DOM the moment you send (before the browser paints), leaving a `〔annotated passage〕` chip before the question (hover for all items and the count); historical messages self-heal after a refresh |
+| Hidden in your bubble | The annotation block is removed from your bubble's DOM the moment you send (before the browser paints), leaving a `\|annotated passage\|` chip before the question (hover for all items and the count); historical messages self-heal after a refresh |
 | Numbered reply correspondence | A format instruction is injected into the message so the model replies `Annotation 1: …` … `Annotation N: …` one by one |
 | Reply annotation chips | `Annotation N:` in the reply renders as hoverable chips showing the passage + your note |
 
@@ -83,7 +83,7 @@ Select assistant text ──▶ (default) annotation box (note optional; may aut
                             Press Enter
                                 ▼
     Model receives: annotation block (number + passage + note) + your question
-    Your bubble: question + "〔annotated passage〕" chip (zero flicker; turn titles can identify it)
+Your bubble: question + "|annotated passage|" chip (zero flicker; turn titles can identify it)
     Model reply: Annotation 1: … Annotation 2: … (hoverable chips)
 ```
 
@@ -143,7 +143,7 @@ fork belongs to that category. The self-check commands above are platform-neutra
   ```
 
   The zh delimiter is 「提问：」(ask:) rather than 「问题：」(question:) — the heading line "回答我的问题：" also contains the latter, and the bubble-hiding surgery would misfire on it; the en delimiter is `Ask:`. Hiding and reverse-parsing accept both languages plus the legacy 「问题：」 marker.
-- **Bubble hiding**: user bubbles are plain-text rendered (a single MessageText node, not markdown); a MutationObserver in the microtask phase (before paint) splits at the last `\n提问：`, cuts the annotation block, and prepends a `〔passage〕` chip (up to 3 passages, 32 chars each; falls back to `Annotations ×N` when no passage is available); a 1 s polling fallback plus historical-message repair after refresh. The chip text is what turn-title extractors read, so the title sees the annotated passages first
+- **Bubble hiding**: user bubbles are plain-text rendered (a single MessageText node, not markdown); a MutationObserver in the microtask phase (before paint) splits at the last `\n提问：`, cuts the annotation block, and prepends a `|passage|` chip (up to 3 passages, 32 chars each; falls back to `Annotations ×N` when no passage is available); a 1 s polling fallback plus historical-message repair after refresh. The chip text is what turn-title extractors read, so the title sees the annotated passages first
 - **Reply chips**: after streaming settles (`data-streaming` removed), each `Annotation N:` is replaced with a hoverable chip; item data is stored on the most recent user message carrying the annotation tag (`tag.__annotationItems`) and rebuilt after refresh; **snapshot the text nodes collected by the TreeWalker before touching the DOM, then replace one by one** — replacing a child mid-walk invalidates the walker pointer and only the first node gets processed
 - **Locale-aware**: UI copy and the protocol block follow DSH's `locale` service (`zh`/`en`, live switch); historical bubbles stay parseable across languages; missing locale service falls back to zh
 - **Local settings and auto-annotate**: `autoOpen` / `autoVoice` (default true), `outsideClicks` (default 2, can be 1), and `selectionBehavior` (default `count`, can be `switch`) live in localStorage; after the selection settles, `onSelection` calls `enterEditing(true)` to skip the actions toolbar; the auto-opened editor does not focus the textarea initially (keeping the selection so copy/right-click work); switching sessions, closing, or unloading cancels the recording and releases the microphone
@@ -168,6 +168,7 @@ npm run check   # build + syntax checks + tests
 
 | Version | Highlights |
 |---|---|
+| v1.4.11-fork.6 | Bubble chip delimiter changed from full-width brackets to an ASCII pipe to save title width; dsh-jump references in docs renamed to dsh-turn with a link to the dsh-turn repository |
 | v1.4.11-fork.5 | Two outside left clicks save and close by default (first stops/transcribes into the box for preview; one-click option); normal click vs drag-select are distinguished, drag-select counts as an outside action by default or can save and open the next immediately; two new settings |
 | v1.4.11-fork.4 | Left click outside the box during/after recording (including starting the next selection) stops, transcribes, and saves, then opens the next annotation; right-click cancels; saving no longer steals the selection |
 | v1.4.11-fork.3 | Stop and transcribe by clicking any regular part of the annotation box (buttons/settings controls excluded) while recording |
@@ -181,6 +182,7 @@ npm run check   # build + syntax checks + tests
 ## Friendly links
 
 - [Linux.do](https://linux.do)
+- [dsh-turn](https://gitee.com/ljyzp/dsh-turn): turn navigation and `?session=` / `?dsh-turn=` deep links for DSH Web; this fork's pipe-delimited source labels let its turn titles show the annotated passage
 
 ## License
 

@@ -3451,10 +3451,10 @@ window.__ModuleLoader__.load({
         } catch (_) { return [] }
       }
 
-      // 轮标题（dsh-jump 等按 innerText 取标题的插件）只能看到气泡里留下的文本。
+      // 轮标题（dsh-turn 等按 innerText 取标题的插件）只能看到气泡里留下的文本。
       // 原先只留「批注 ×N」，纯批注消息的标题就只剩一个计数；现在把原文用
-      // 〔〕 包起来放在标签开头，标题即可按“被批注的原文”识别这一轮，同时
-      // 括号把批注来源与用户自己输入的问题区分开。
+      // ASCII 竖线 | 包起来放在标签开头，标题即可按“被批注的原文”识别这一轮，
+      // 同时把批注来源与用户自己输入的问题区分开；竖线比全角括号省宽度。
       var TITLE_QUOTE_CHARS = 32
       var TITLE_QUOTE_ITEMS = 3
 
@@ -3471,7 +3471,7 @@ window.__ModuleLoader__.load({
         return text
       }
 
-      /** 标签文本：最多取前 N 条原文，逐条用〔〕包住；没有原文时退回「批注 ×N」。 */
+      /** 标签文本：最多取前 N 条原文，逐条用 ASCII 竖线包住；没有原文时退回「批注 ×N」。 */
       function bubbleTagText(items) {
         var parts = []
         var hasMore = false
@@ -3479,11 +3479,11 @@ window.__ModuleLoader__.load({
           var quote = titleQuoteText(items[i])
           if (quote === '') continue
           if (parts.length >= TITLE_QUOTE_ITEMS) { hasMore = true; break }
-          parts.push('〔' + quote + '〕')
+          parts.push('|' + quote + '|')
         }
         if (parts.length === 0) return t('bubble.tag', { n: items.length }) + ' '
         // 末尾留一个空格：标签在气泡里是 inline-block，innerText 不会补间距，
-        // 没有它标题会变成「〔原文〕问题」；纯批注标题会被 trim 掉。
+        // 没有它标题会变成「|原文|问题」；纯批注标题会被 trim 掉。
         return parts.join(' ') + (hasMore ? '…' : '') + ' '
       }
 
@@ -3554,7 +3554,7 @@ window.__ModuleLoader__.load({
         })(items)
         tag.__annotationItems = items
         // 标签放在气泡最前面：批注块原本就在消息开头，标题提取（innerText）
-        // 优先看到〔原文〕而不是后面的问题；纯批注消息则只剩这段原文。
+        // 优先看到 |原文| 而不是后面的问题；纯批注消息则只剩这段原文。
         bubble.insertBefore(tag, bubble.firstChild)
         console.log('[annotation] 气泡已贴批注标签 ×' + items.length)
       }
