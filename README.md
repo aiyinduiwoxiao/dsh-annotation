@@ -174,7 +174,7 @@ npm run check   # build + syntax checks + tests
 | v1.4.11-fork.9 | Pending-annotation popup always above the chip, same width as the body column, all text follows --dsh-content-font-size, and scroll position is remembered |
 | v1.4.11-fork.8 | Pending-annotation hover panel widened to 420px with a 180px minimum height, extending left while right-aligned to the Annotations ×N chip |
 | v1.4.11-fork.7 | Bubble tag no longer starts with a pipe (`passage|`); drag-selected text waits for mouse release before opening the annotation box; voice input inserts at the textarea caret/selection and keeps the selection |
-| v1.4.11-fork.6 | Bubble chip delimiter changed from full-width brackets to an ASCII pipe to save title width; dsh-jump references in docs renamed to dsh-turn with a link to the dsh-turn repository |
+| v1.4.11-fork.6 | Bubble chip delimiter changed from full-width brackets to an ASCII pipe to save title width |
 | v1.4.11-fork.5 | Two outside left clicks save and close by default (first stops/transcribes into the box for preview; one-click option); normal click vs drag-select are distinguished, drag-select counts as an outside action by default or can save and open the next immediately; two new settings |
 | v1.4.11-fork.4 | Left click outside the box during/after recording (including starting the next selection) stops, transcribes, and saves, then opens the next annotation; right-click cancels; saving no longer steals the selection |
 | v1.4.11-fork.3 | Stop and transcribe by clicking any regular part of the annotation box (buttons/settings controls excluded) while recording |
