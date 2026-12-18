@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+*.log
+scripts/
+test-data/
+.pnpm-store/
+.dsh-meow/
+coverage/
+*.tgz
+.clean-check/
+.debug-temp*

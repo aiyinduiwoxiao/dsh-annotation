@@ -1,0 +1,187 @@
+# dsh-annotation
+
+<div align="center">
+
+**English** · [简体中文](./README.zh-CN.md)
+
+</div>
+
+<p align="center">Selection-annotation plugin for DSH Web: select text → annotate → press Enter to send it along with your message; the model replies to each annotation by number.</p>
+
+<p align="center"><strong>🌐 <a href="https://omdsh-dev.github.io/dsh-annotation/">Live Product Site — Explore dsh-annotation in DSH</a></strong></p>
+
+<p align="center">
+  <img src="https://badgen.net/badge/license/MIT/blue" alt="license">
+</p>
+<img width="2940" height="1770" alt="image" src="https://github.com/user-attachments/assets/c3186efc-44d3-4e7f-9523-1902d9d037e9" />
+<img width="2940" height="1770" alt="image" src="https://github.com/user-attachments/assets/0b48ac02-4648-4b94-8d8f-344f8b7c25b4" />
+<img width="2940" height="1770" alt="image" src="https://github.com/user-attachments/assets/8b2610d0-3d00-41be-b314-bac2fe616787" />
+<img width="2940" height="1770" alt="image" src="https://github.com/user-attachments/assets/9b66deea-3786-4296-9b0d-52873a15f5e1" />
+
+Select any text in an assistant reply to annotate it (the annotation body may be left empty = just mark the passage). Annotations accumulate across messages and turns. An **Annotations ×N** chip appears next to the input box — hover to view all annotations, remove them one by one. Press Enter and the annotation block goes to the model together with whatever question is in the input box. **The annotation block never shows up as text in your own message bubble** — before the question you see a `〔annotated passage〕` chip (up to 3 passages, 32 chars each; hover for all of them; hidden before paint, zero flicker). The model replies with `Annotation 1: …` … `Annotation N: …`, one per annotation, and every Annotation label in the reply is a hoverable chip showing the annotated passage and your note.
+
+> **Local fork (since 2026-11-24, maintained by 刘俊彦（字镇朴）, MIT)**: the package name and browser module id are `dsh-annotation`.
+> Changes from upstream:
+>
+> 1. **Bubble chip** (2026-11-24): instead of `Annotations ×N`,
+>    each annotated passage is wrapped in `〔…〕`, e.g. `〔first passage〕 〔second passage〕`.
+>    This is for **turn titles** (dsh-jump and other plugins that derive a title from the user row's
+>    `innerText`), so a turn is identified by the quoted source text rather than only a count.
+>    The brackets also separate annotation text from the user's own question. Hovering the chip still
+>    shows every annotation and the total count.
+> 2. **Interaction prototype** (1.4.11-fork.5, 2026-12-18): settings switches, annotate-on-select,
+>    and voice input in the annotation box. Both switches default to on and live under **Settings**
+>    in the annotation box header:
+>    - *Annotate on select*: selecting text opens the annotation box directly instead of the
+>      "Annotate" toolbar. The auto-opened box does not steal focus from the selection; right-click,
+>      Esc, or the copy key cancels; an untouched empty auto-opened box also closes on a left click outside.
+>    - *Voice on open*: a new annotation box starts voice input automatically; while recording,
+>      clicking any regular part of the box (text, title, quote, status, background; controls excluded)
+>      or the microphone stops and transcribes. **A left click outside the box takes two clicks by
+>      default to save and close**: the first stops/transcribes and leaves the text in the box for
+>      preview ("Transcript ready — click outside once more to save"), the second saves. You can set it
+>      to one click. **Drag-selecting other text** counts as one outside action by default (following
+>      that count), or can be set to "save now and open the next annotation". The plugin distinguishes
+>      a normal click from a drag selection by comparing the selection across pointerdown/pointerup. Recognition reuses the `speech` Remote mounted by
+>      DSH's experimental Voice input bundle. Without that bundle the annotation box still works
+>      and only reports that voice is unavailable.
+
+> Upstream project: [omdsh-dev/dsh-annotation](https://github.com/omdsh-dev/dsh-annotation) (MIT).
+> Third-party copyright and license notices are in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+
+Form: official **bundle plugin** (`dsh.bundle` + a `dsh.client` declaration in package.json, injected into the browser via client-modules; the Node half is an empty implementation). **Zero core changes** — no DSH files are touched; `cordis.patch.yml` only inserts its own id once.
+
+## Features
+
+Sidebar file annotations (DSH 0.1.6-alpha.1): select plain text, Markdown, or code in a workspace file preview and use the same annotate, save, and Enter-to-send flow. The editor and model-facing quote include the file path. After reloading and reopening the original file, its markers are restored; identical passages in different files remain separate. PDF, images, and HTML inside iframes are not covered.
+
+| Feature | Description |
+|---|---|
+| Select-to-annotate (manual flow) | Select assistant text → (with "Annotate on select" off) toolbar "Annotate" → write your note (may be empty) → outside left clicks save by the configured count (2 by default); right-click/Esc/close cancels |
+| Annotate on select (default on) | Selecting text opens the annotation box directly; it keeps the selection focus; outside left clicks default to two (first stops/previews, second saves and closes; can be set to one); drag-selecting other text counts as an outside action by default, or can be set to save and open the next annotation immediately; right-click/Esc/copy cancels; an untouched empty box closes on an outside click |
+| Voice input in the annotation box | Microphone in the box; a new box starts recording automatically when enabled, **click anywhere regular in the box (text, title, quote, status, background; buttons and settings controls excluded) or the microphone** to stop and transcribe (inserted into the textarea, not saved automatically); **the first outside left click during recording stops/transcribes and keeps the box for preview; the configured count saves**; recognition comes from DSH's experimental Voice input bundle |
+| Settings switches | **Settings** in the annotation box header: annotate on select, voice on open, outside clicks to save (twice by default / once), and when drag-selecting other text (count as one outside action by default / save and open the next immediately); stored in `localStorage['dsh.annotation.settings.v1']`; the panel reports whether the speech service is available |
+| Numbered marker + highlight | A blue numbered marker + highlight anchored to the passage, viewport-anchored with collision avoidance, never lost when scrolled out of view |
+| Cross-turn collection | Any number of annotations accumulate across messages/turns, numbered from 1 |
+| "Annotations ×N" chip | Small chip beside the input box; hover shows every annotation, deletable individually |
+| Enter sends with your message | Annotation block + the question in the input box are sent to the model together (the model receives the full content) |
+| Hidden in your bubble | The annotation block is removed from your bubble's DOM the moment you send (before the browser paints), leaving a `〔annotated passage〕` chip before the question (hover for all items and the count); historical messages self-heal after a refresh |
+| Numbered reply correspondence | A format instruction is injected into the message so the model replies `Annotation 1: …` … `Annotation N: …` one by one |
+| Reply annotation chips | `Annotation N:` in the reply renders as hoverable chips showing the passage + your note |
+
+## Interaction flow
+
+```
+Select assistant text ──▶ (default) annotation box (note optional; may auto-start voice) ──▶ Blue numbered marker + highlight
+        └─ (with "Annotate on select" off) ──▶ Toolbar "Annotate" ──▶ annotation box ──▶ same
+        ▲                                                        │
+        └────────────── any number, accumulate across turns ◀────┘
+                                │
+                                ▼
+              "Annotations ×N" chip beside the input (hover to view / delete)
+                                │
+                            Press Enter
+                                ▼
+    Model receives: annotation block (number + passage + note) + your question
+    Your bubble: question + "〔annotated passage〕" chip (zero flicker; turn titles can identify it)
+    Model reply: Annotation 1: … Annotation 2: … (hoverable chips)
+```
+
+## Install (local fork)
+
+This directory is already wired into the current web profile:
+`~/.dsh/profiles/web/package.json` links to it, and `dsh.profile.bundles` lists `dsh-annotation`.
+Sync the profile dependencies:
+
+```sh
+cd ~/.dsh/profiles/web
+pnpm install
+```
+
+On another machine or after moving the directory, update the `link:` path and make sure the
+`bundles` list does not still contain the upstream `@changfenhuang/dsh-annotation` — this fork's
+browser module id is `dsh-annotation`.
+
+Self-check:
+
+```sh
+dsh --profile web --dump-config | rg "id: dsh-annotation"   # must be exactly 1 line
+```
+
+After restarting `dsh web`, the browser console expression
+`window.__DSH_BOOT__.entries.find(({ id }) => id === 'dsh-annotation')` must return an entry with a `url`.
+**Note**: switching from the upstream package name to this fork changes the bundle id, so a hard
+refresh is not enough — restart `dsh web`. Later `client.js` edits are read per request without
+caching, so a hard refresh suffices.
+
+## Restarting the web service
+
+Pick the command for your platform:
+
+```sh
+# macOS (launchd)
+launchctl kickstart -k "gui/$(id -u)/com.dsh.web"
+
+# WSL / Linux with systemd user services
+# The unit name may differ by install method; check with:
+#   systemctl --user list-units | rg dsh
+systemctl --user restart dsh-web
+```
+
+When only `client.js` changes, a hard refresh (Cmd/Ctrl+Shift+R) usually suffices: it is served per request with no caching.
+Adding or renaming a bundle, or changing `dsh.profile.bundles`, requires restarting `dsh web` — the first switch to this
+fork belongs to that category. The self-check commands above are platform-neutral.
+
+## Architecture notes
+
+- **Pure browser-side**: everything lives in `client.js` (a hand-written CJS bundle, no build step, served no-cache per request)
+- **Message format** (the literal protocol block sent to the model; follows the DSH `locale` preference — zh or en):
+
+  ```
+  zh: 我批注了以下 N 处内容…\n\n1. 原文\n   批注：…\n\n请用「Annotation 1：…」…\n\n提问：
+  en: I annotated the following N passage(s)…\n\n1. quote\n   Note: …\n\nPlease respond… "Annotation 1: …"…\n\nAsk:
+  ```
+
+  The zh delimiter is 「提问：」(ask:) rather than 「问题：」(question:) — the heading line "回答我的问题：" also contains the latter, and the bubble-hiding surgery would misfire on it; the en delimiter is `Ask:`. Hiding and reverse-parsing accept both languages plus the legacy 「问题：」 marker.
+- **Bubble hiding**: user bubbles are plain-text rendered (a single MessageText node, not markdown); a MutationObserver in the microtask phase (before paint) splits at the last `\n提问：`, cuts the annotation block, and prepends a `〔passage〕` chip (up to 3 passages, 32 chars each; falls back to `Annotations ×N` when no passage is available); a 1 s polling fallback plus historical-message repair after refresh. The chip text is what turn-title extractors read, so the title sees the annotated passages first
+- **Reply chips**: after streaming settles (`data-streaming` removed), each `Annotation N:` is replaced with a hoverable chip; item data is stored on the most recent user message carrying the annotation tag (`tag.__annotationItems`) and rebuilt after refresh; **snapshot the text nodes collected by the TreeWalker before touching the DOM, then replace one by one** — replacing a child mid-walk invalidates the walker pointer and only the first node gets processed
+- **Locale-aware**: UI copy and the protocol block follow DSH's `locale` service (`zh`/`en`, live switch); historical bubbles stay parseable across languages; missing locale service falls back to zh
+- **Local settings and auto-annotate**: `autoOpen` / `autoVoice` (default true), `outsideClicks` (default 2, can be 1), and `selectionBehavior` (default `count`, can be `switch`) live in localStorage; after the selection settles, `onSelection` calls `enterEditing(true)` to skip the actions toolbar; the auto-opened editor does not focus the textarea initially (keeping the selection so copy/right-click work); switching sessions, closing, or unloading cancels the recording and releases the microphone
+- **Outside-click count / preview / continuous annotating**: capture-phase `pointerdown` outside the box with the left button stores the baseline selection in `outsidePending`; `pointerup` then compares selection snapshots to distinguish a normal `click` from a drag `selection`. `performOutsideAction(kind, newSelection)` counts actions: below `outsideClicks`, it only stops the recording and sets `previewAfterTranscribe`, and `previewVoiceResult()` fills the textarea without focus or saving; at the threshold (or a drag selection when `selectionBehavior='switch'`), it sets `saveAfterTranscribe` and calls `saveAnnotation({ skipFocus: true, resumeSelection: true })`. A new Range is kept in `ui.pendingNextSelection` and restored by `resumeSelectionAfterAutoSave()`, which triggers `onSelection()` for the next annotation. Right-click cancels via `closeToolbar()`; `copy` still cancels an untouched auto-opened box; an untouched empty box keeps closing on an outside click
+- **Voice in the annotation box**: browser `MediaRecorder` capture and `OfflineAudioContext` resampling to 16 kHz mono PCM16 WAV; calls `ctx.get('remote.speech').catalog()` / `transcribe()` (the `remote.speech` child service mounted by DSH's experimental Voice input bundle, not a hard dependency); capture/resampling adapted from the official voice-input plugin (MIT) and the community dsh-quote-annotate-pro plugin; no auto-send or streaming captions
+- **Click the box to stop recording**: a card click delegate calls `finishVoice()` while `voice.phase === 'recording'`, excluding `button/input/select/label/a/.dsh-ann-settings`; the textarea counts as a regular area, so clicking it stops, transcribes, and inserts the result at the caret
+- **IME-safe**: the Enter interception carries `isComposing` / keyCode 229 guards; never hard-edits the composer textarea's DOM; `setDraft` only assembles the annotation block at the last moment before submit and never clobbers the user's draft
+- **No reliance on send-completion event chains**: bubble decoration uses MutationObserver + polling (`watchInputDraft` can be ineffective before the session is loaded at init; it is only a staging entry)
+- **Focus-chat compatible**: works inside the focus conversation view of [dsh-focus-chat](https://github.com/dingyi222666/dsh-focus-chat) — assistant rows there are `[data-focus-flow]` containers with a `*_assistant` CSS-Modules class (plus `data-streaming` while running); selection, annotation, reply chips, and re-anchoring all work in the focus tab alongside the main chat view
+
+## Developer testing
+
+```sh
+npm install
+npm test        # annotation-title + auto-annotation: title text, locale, settings, two-click preview/save, drag-select modes, cancel gestures
+npm run check   # build + syntax checks + tests
+```
+
+[CI and DSH host testing](./docs/testing.md#english)
+
+## Version history
+
+| Version | Highlights |
+|---|---|
+| v1.4.11-fork.5 | Two outside left clicks save and close by default (first stops/transcribes into the box for preview; one-click option); normal click vs drag-select are distinguished, drag-select counts as an outside action by default or can save and open the next immediately; two new settings |
+| v1.4.11-fork.4 | Left click outside the box during/after recording (including starting the next selection) stops, transcribes, and saves, then opens the next annotation; right-click cancels; saving no longer steals the selection |
+| v1.4.11-fork.3 | Stop and transcribe by clicking any regular part of the annotation box (buttons/settings controls excluded) while recording |
+| v1.4.11-fork.2 | Prototype: annotate on select, voice input in the annotation box (reusing DSH experimental Voice input), settings switches (autoOpen / autoVoice persisted in localStorage) |
+| v1.4.x | Locale-aware: zh/en UI copy and annotation protocol block, live switch via DSH `locale` service |
+| v1.3.x | Numbered reply correspondence: format-instruction injection + hoverable `Annotation N:` chips (TreeWalker snapshot fix) |
+| v1.2.x | Hidden annotation block in bubble: MutationObserver microtask zero-flicker + polling fallback + historical-message repair |
+| v1.x | Self-contained annotation flow (replaces the v0.9 chip design): capture-Enter assembles the block and sends it with the message |
+| v0.9.x | Early chip design (insertReference + slash codec), superseded by v1.x |
+
+## Friendly links
+
+- [Linux.do](https://linux.do)
+
+## License
+
+MIT
