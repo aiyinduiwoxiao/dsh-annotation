@@ -465,3 +465,45 @@ test('录音中右键取消当前批注，不保存也不识别', async () => {
     await fixture.close()
   }
 })
+
+test('拖拽选区时按住鼠标不打开批注框，松开鼠标后才打开', async () => {
+  const fixture = mount({ autoOpen: true, autoVoice: false })
+  try {
+    const { document, window, sourceNode } = fixture
+    document.body.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+    selectText(window, sourceNode)
+    await wait(320)
+    assert.equal(document.querySelector('.dsh-ann-card'), null, '鼠标按住期间不应打开批注框')
+    document.body.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, button: 0 }))
+    await wait(320)
+    assert.ok(document.querySelector('.dsh-ann-card'), '松开鼠标后才应打开批注框')
+  } finally {
+    await fixture.close()
+  }
+})
+
+test('语音转写按批注文本框的光标/选区插入，而不是追加到末尾', async () => {
+  const fixture = mount({ autoOpen: true, autoVoice: false }, { voice: true })
+  try {
+    const { document, window } = fixture
+    await fixture.selectAndSettle()
+    const card = document.querySelector('.dsh-ann-card')
+    assert.ok(card)
+    const textarea = card.querySelector('.dsh-ann-input')
+    textarea.value = 'abcd'
+    textarea.dispatchEvent(new window.Event('input', { bubbles: true }))
+    textarea.focus()
+    textarea.setSelectionRange(1, 3)
+    textarea.dispatchEvent(new window.Event('select', { bubbles: true }))
+    textarea.blur()
+    document.querySelector('.dsh-ann-mic').click()
+    await wait(60)
+    assert.match(document.querySelector('.dsh-ann-voice-status').textContent, /正在录音/)
+    document.querySelector('.dsh-ann-mic').click()
+    await wait(100)
+    assert.equal(textarea.value, 'a语音文字d')
+    assert.equal(document.querySelector('.dsh-ann-input').selectionStart, 5)
+  } finally {
+    await fixture.close()
+  }
+})

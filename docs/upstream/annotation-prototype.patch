@@ -1,26 +1,25 @@
 diff --git a/client.js b/client.js
-index c8e0c23..b4c85d5 100644
+index c8e0c23..9381dbb 100644
 --- a/client.js
 +++ b/client.js
-@@ -25,6 +25,17 @@
+@@ -25,6 +25,16 @@
  //      隐藏手术与反解析同时兼容「提问：」/「Ask:」/「Вопрос:」与「问题：」老格式；
  //      zh/en 之外的未知语言（fr、de…）走英文，绝不退回中文
  //
-+// 交互原型（2026-12-18）：
++// 本地 fork 原型（2026-12-18，1.4.11-fork.2）：
 +//   8. 设置开关（存在 localStorage['dsh.annotation.settings.v1']，批注框头部
-+//      「设置」进入）：选中即批注、打开即语音、框外点击次数（默认两下，可一下）、
-+//      拖选其他文字时算一次框外动作（默认）或立即保存并打开下一条。
++//      「设置」进入）：选中文字后直接打开批注编辑框；打开新批注框时自动开始
++//      语音输入。默认都打开。
 +//   9. 批注框语音输入：复用 DSH 实验性语音输入插件挂出的 `speech` Remote
 +//      （ctx.get('remote.speech')），浏览器内 MediaRecorder 录音 + Web Audio
 +//      重采样为 16kHz 单声道 PCM16 WAV；未启用语音插件时降级为不可用提示。
-+//   10. 框外左键默认两下：第一下停止录音并识别到框内预览，第二下保存关闭；
-+//       普通点击与拖选文字通过 pointerdown/pointerup 的选区快照区分；
-+//       选中下一段文字会在保存后自动打开下一条批注。
++//      autoOpen 打开的编辑框不抢焦点，右键 / 点击别处 / 复制键会取消尚未
++//      交互的自动批注（正在录音也会被取消）。
 +//
  // 消息格式（zh）：我批注了以下 N 处内容…\n\n1. 原文\n   批注：…\n\n
  //           请用「Annotation 1：…」…\n\n提问：
  // （en 用 I annotated the following N passage(s)… + Note: … + Ask:；
-@@ -142,6 +153,27 @@ window.__ModuleLoader__.load({
+@@ -142,6 +152,27 @@ window.__ModuleLoader__.load({
          '.dsh-ann-input:focus { border-color: var(--dsw-alias-text-accent, #4c9aff); }',
          '.dsh-ann-input::placeholder { color: var(--dsw-alias-label-dimmed); }',
          '.dsh-ann-row { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }',
@@ -48,7 +47,7 @@ index c8e0c23..b4c85d5 100644
          '.dsh-ann-error { color: var(--dsw-alias-state-error-primary, #ff7a7a);',
          '  font-size: 12px; margin-top: 8px; word-break: break-word; }',
          '.dsh-ann-hl { position: fixed; z-index: 900; background: rgba(255, 195, 0, .15);',
-@@ -184,6 +216,44 @@ window.__ModuleLoader__.load({
+@@ -184,6 +215,44 @@ window.__ModuleLoader__.load({
            delete: '删除这条批注',
          },
          common: { cancel: '取消' },
@@ -93,7 +92,7 @@ index c8e0c23..b4c85d5 100644
          error: { noSelection: '没有选中的内容' },
          chip: { count: '条批注' },
          tip: { title: '批注（{n} 条）', notePrefix: '批注：', del: '删' },
-@@ -221,6 +291,44 @@ window.__ModuleLoader__.load({
+@@ -221,6 +290,44 @@ window.__ModuleLoader__.load({
            delete: 'Delete this annotation',
          },
          common: { cancel: 'Cancel' },
@@ -138,7 +137,7 @@ index c8e0c23..b4c85d5 100644
          error: { noSelection: 'No text selected' },
          chip: { count: ' annotation(s)' },
          tip: { title: 'Annotations ({n})', notePrefix: 'Note: ', del: 'Del' },
-@@ -257,6 +365,44 @@ window.__ModuleLoader__.load({
+@@ -257,6 +364,44 @@ window.__ModuleLoader__.load({
            save: 'Сохранить аннотацию',
          },
          common: { cancel: 'Отмена' },
@@ -183,7 +182,7 @@ index c8e0c23..b4c85d5 100644
          error: { noSelection: 'Текст не выделен' },
          // Три формы через «|» — их выбирает plural() по числу; у zh/en форма одна
          // (строка без «|»), поэтому их вывод не меняется.
-@@ -893,6 +1039,22 @@ window.__ModuleLoader__.load({
+@@ -893,6 +1038,22 @@ window.__ModuleLoader__.load({
        }
        return s
      }
@@ -206,7 +205,7 @@ index c8e0c23..b4c85d5 100644
      var ICONS = {
        plus: function () {
          return svg(['M8.64453 1.5V7.34961H14.5V8.65039H8.64453V14.5H7.34473V8.65039H1.5V7.34961H7.34473V1.5H8.64453Z'], '0 0 16 16')
-@@ -918,6 +1080,21 @@ window.__ModuleLoader__.load({
+@@ -918,6 +1079,21 @@ window.__ModuleLoader__.load({
            'M14.4782 4.84067L14.2138 10.1152C14.1102 12.1872 14.067 13.0115 13.3866 13.9607C13.1044 14.3546 12.7498 14.6912 12.3424 14.9535C11.8239 15.2872 11.2415 15.4316 10.5585 15.4998C9.88727 15.5668 9.04946 15.5656 7.99998 15.5656C6.95051 15.5656 6.1127 15.5668 5.44142 15.4998C4.75851 15.4316 4.17602 15.2872 3.65753 14.9535C3.25012 14.6912 2.89559 14.3546 2.61332 13.9607C1.93296 13.0115 1.88979 12.1872 1.78619 10.1152L1.52179 4.84067L2.89006 4.77277L3.15343 10.0463C3.26221 12.2218 3.32452 12.6015 3.72646 13.1624C3.90825 13.4161 4.13686 13.6334 4.39927 13.8023C4.66204 13.9714 5.00263 14.0792 5.57825 14.1367C6.16562 14.1953 6.92298 14.1963 7.99998 14.1963C9.07699 14.1963 9.83434 14.1953 10.4217 14.1367C10.9973 14.0792 11.3379 13.9714 11.6007 13.8023C11.8631 13.6334 12.0917 13.4161 12.2735 13.1624C12.6755 12.6015 12.7378 12.2218 12.8465 10.0463L13.1099 4.77277L14.4782 4.84067ZM5.43011 6.22849H6.7994V11.3909H5.43011V6.22849ZM9.20056 6.22849H10.5699V11.3909H9.20056V6.22849ZM8.53597 0.434431C9.17976 0.434431 9.6522 0.426926 10.0966 0.571258C10.2357 0.616451 10.3717 0.672554 10.502 0.738948C10.9182 0.951107 11.2464 1.29099 11.7015 1.74612L12.4978 2.54136H15.3742V3.91169H0.625732V2.54136H3.50218L4.29845 1.74612C4.75358 1.29099 5.08174 0.951107 5.49801 0.738948C5.62831 0.672554 5.76425 0.616451 5.90334 0.571258C6.34776 0.426926 6.82021 0.434431 7.46399 0.434431H8.53597ZM7.46399 1.80476C6.73208 1.80476 6.51641 1.81187 6.32617 1.87369C6.25545 1.89667 6.18668 1.92533 6.12041 1.95907C5.96398 2.03878 5.82348 2.16253 5.44142 2.54136H10.5585C10.1765 2.16253 10.036 2.03878 9.87955 1.95907C9.81329 1.92533 9.74452 1.89667 9.6738 1.87369C9.48356 1.81187 9.26789 1.80476 8.53597 1.80476H7.46399Z',
          ], '0 0 16 16')
        },
@@ -228,7 +227,7 @@ index c8e0c23..b4c85d5 100644
      }
  
      var PENDING_STORAGE_PREFIX = 'dsh.annotation.pending.v1.'
-@@ -970,9 +1147,189 @@ window.__ModuleLoader__.load({
+@@ -970,9 +1146,189 @@ window.__ModuleLoader__.load({
        }))
      }
  
@@ -418,7 +417,7 @@ index c8e0c23..b4c85d5 100644
  
        // ---------- 当前会话 id 的跨版本解析（覆盖 DSH 0.1.1 ~ 0.2.0-rc.2）----------
        // 优先级（自上而下，命中即返回）：
-@@ -1079,6 +1436,29 @@ window.__ModuleLoader__.load({
+@@ -1079,6 +1435,30 @@ window.__ModuleLoader__.load({
          lastKey: '',
          pendingAnchor: null,
          el: null,
@@ -427,6 +426,7 @@ index c8e0c23..b4c85d5 100644
 +        settingsOpen: false, // 编辑框底部的设置区是否展开
 +        outsideCount: 0,     // 本次编辑框已经发生的框外左键动作次数（用于“两下关闭”）
 +        pendingNextSelection: null, // 框外动作中选中的下一段文字（Range，达到次数后用来开下一条）
++        taSelection: null,   // 批注文本框上次的光标/选区（点麦克风失焦后仍按它插入）
 +        refs: null,          // 当前编辑框内的 DOM 引用（文本域/麦克风/状态行）
 +      }
 +
@@ -448,15 +448,16 @@ index c8e0c23..b4c85d5 100644
        }
  
        function readPendingQuotes(sessionId) {
-@@ -1108,6 +1488,7 @@ window.__ModuleLoader__.load({
+@@ -1108,6 +1488,8 @@ window.__ModuleLoader__.load({
  
        var ignoreUntil = 0
        var settleTimer = null
 +      var outsidePending = null
++      var selectionPointerDown = false
  
        // ---------- IME 合成 latch（对齐官方 InputBar composingRef）----------
        // macOS / 豆包等：compositionend 之后才会到 keydown(Enter, isComposing=false,
-@@ -1167,6 +1548,448 @@ window.__ModuleLoader__.load({
+@@ -1167,6 +1549,468 @@ window.__ModuleLoader__.load({
          } catch (_) { /* toast 失败忽略 */ }
        }
  
@@ -569,25 +570,50 @@ index c8e0c23..b4c85d5 100644
 +        if (ui.mode === 'editing') updateVoiceUi()
 +      }
 +
-+      function insertVoiceText(text) {
-+        if (ui.mode !== 'editing') return
++      /** 语音文字插入位置：正在编辑用当前选区；失焦但保留过选区时用上次光标；否则追加到末尾。 */
++      function voiceInsertionRange() {
 +        var ta = ui.refs !== null ? ui.refs.ta : null
 +        var value = ui.noteDraft || ''
 +        var start = value.length
 +        var end = value.length
-+        if (ta !== null && document.activeElement === ta
-+          && typeof ta.selectionStart === 'number' && typeof ta.selectionEnd === 'number') {
-+          start = Math.max(0, Math.min(value.length, ta.selectionStart))
-+          end = Math.max(start, Math.min(value.length, ta.selectionEnd))
++        var selected = null
++        if (ta !== null) {
++          if (document.activeElement === ta) {
++            selected = { start: ta.selectionStart, end: ta.selectionEnd }
++          } else if (ui.taSelection !== null) {
++            selected = ui.taSelection
++          }
 +        }
-+        var next = value.slice(0, start) + text + value.slice(end)
++        if (selected !== null
++          && typeof selected.start === 'number' && typeof selected.end === 'number') {
++          start = Math.max(0, Math.min(value.length, selected.start))
++          end = Math.max(start, Math.min(value.length, selected.end))
++        }
++        return { ta: ta, value: value, start: start, end: end }
++      }
++
++      function applyVoiceText(text, focus) {
++        var loc = voiceInsertionRange()
++        var next = loc.value.slice(0, loc.start) + text + loc.value.slice(loc.end)
 +        ui.noteDraft = next
 +        ui.interacted = true
-+        if (ta !== null && ta.isConnected) {
-+          ta.value = next
-+          ta.focus()
-+          try { ta.setSelectionRange(start + text.length, start + text.length) } catch (_) { /* ignore */ }
++        var caret = loc.start + text.length
++        ui.taSelection = { start: caret, end: caret }
++        if (loc.ta !== null && loc.ta.isConnected) {
++          loc.ta.value = next
++          if (focus) {
++            loc.ta.focus()
++            try { loc.ta.setSelectionRange(caret, caret) } catch (_) { /* ignore */ }
++          } else if (document.activeElement === loc.ta) {
++            try { loc.ta.setSelectionRange(caret, caret) } catch (_) { /* ignore */ }
++          }
 +        }
++        return loc
++      }
++
++      function insertVoiceText(text) {
++        if (ui.mode !== 'editing') return
++        applyVoiceText(text, true)
 +        updateVoiceUi()
 +      }
 +
@@ -595,7 +621,7 @@ index c8e0c23..b4c85d5 100644
 +      function saveVoiceResult(text) {
 +        voice.saveAfterTranscribe = false
 +        voice.previewAfterTranscribe = false
-+        if (text !== '') ui.noteDraft = (ui.noteDraft || '') + text
++        if (text !== '') applyVoiceText(text, false)
 +        voice.phase = 'idle'
 +        voice.recording = null
 +        voice.error = ''
@@ -609,16 +635,11 @@ index c8e0c23..b4c85d5 100644
 +        voice.saveAfterTranscribe = false
 +        voice.previewAfterTranscribe = false
 +        if (ui.mode !== 'editing') return
-+        if (text !== '') {
-+          ui.noteDraft = (ui.noteDraft || '') + text
-+          ui.interacted = true
-+        }
++        if (text !== '') applyVoiceText(text, false)
 +        voice.phase = 'idle'
 +        voice.recording = null
 +        voice.error = ''
 +        voice.info = t('voice.previewHint')
-+        var ta = ui.refs !== null ? ui.refs.ta : null
-+        if (ta !== null) ta.value = ui.noteDraft
 +        updateVoiceUi()
 +      }
 +
@@ -905,7 +926,19 @@ index c8e0c23..b4c85d5 100644
        // ---------- 选区监听 ----------
        function selectionKey(sel) {
          if (sel === null || sel.rangeCount === 0) return ''
-@@ -1236,13 +2059,19 @@ window.__ModuleLoader__.load({
+@@ -1186,6 +2030,11 @@ window.__ModuleLoader__.load({
+           clearSettle()
+           return
+         }
++        // 鼠标还按着（正在拖拽选区）时不弹批注框；等 pointerup 后再识别并打开。
++        if (selectionPointerDown) {
++          clearSettle()
++          return
++        }
+         var range = sel.getRangeAt(0)
+         var anc = range.commonAncestorContainer
+         var ancEl = anc instanceof Element ? anc : (anc && anc.parentElement)
+@@ -1236,13 +2085,19 @@ window.__ModuleLoader__.load({
              return
            }
            ui.lastKey = key
@@ -927,8 +960,15 @@ index c8e0c23..b4c85d5 100644
          }, 250)
        }
        document.addEventListener('selectionchange', onSelection)
-@@ -1257,10 +2086,59 @@ window.__ModuleLoader__.load({
+@@ -1255,12 +2110,79 @@ window.__ModuleLoader__.load({
+       host.addEventListener('pointerdown', onHostPointerDown)
+ 
        function onDocPointerDown(e) {
++        var pointerButton = typeof e.button === 'number' ? e.button : 0
++        if (pointerButton === 0) {
++          selectionPointerDown = true
++          clearSettle()
++        }
          if (ui.mode === 'actions' && !host.contains(e.target) && !overlay.contains(e.target)) {
            closeToolbar()
 +          return
@@ -936,13 +976,12 @@ index c8e0c23..b4c85d5 100644
 +        if (ui.mode === 'editing') {
 +          var inside = host.contains(e.target) || overlay.contains(e.target) || numLayer.contains(e.target)
 +          if (!inside) {
-+            var button = typeof e.button === 'number' ? e.button : 0
-+            if (button === 2) {
++            if (pointerButton === 2) {
 +              // 右键取消当前批注；不阻止浏览器原生右键菜单。
 +              closeToolbar()
 +              return
 +            }
-+            if (button !== 0) return
++            if (pointerButton !== 0) return
 +            // 左键点批注框外：等 pointerup 后判断是普通点击还是拖选了下一段文字，
 +            // 再按 settings.outsideClicks / selectionBehavior 计数或切换。
 +            outsidePending = { pointerId: e.pointerId, selection: selectionSnapshot() }
@@ -972,6 +1011,20 @@ index c8e0c23..b4c85d5 100644
 +      document.addEventListener('pointerup', onOutsidePointerUp, true)
 +      document.addEventListener('pointercancel', onOutsidePointerCancel, true)
 +
++      function onSelectionPointerUp(e) {
++        var pointerButton = typeof e.button === 'number' ? e.button : 0
++        if (pointerButton !== 0 || !selectionPointerDown) return
++        selectionPointerDown = false
++        if (ui.mode === 'closed') {
++          setTimeout(function () {
++            if (ui.mode === 'closed') onSelection()
++          }, 0)
++        }
++      }
++      function onSelectionPointerCancel() { selectionPointerDown = false }
++      document.addEventListener('pointerup', onSelectionPointerUp, true)
++      document.addEventListener('pointercancel', onSelectionPointerCancel, true)
++
 +      /** 默认语音/自动批注时，复制键（含原选区右键菜单里的复制）取消尚未交互的自动批注。 */
 +      function onCopyCancel() {
 +        if (ui.mode !== 'editing' || !ui.autoOpened || ui.interacted) return
@@ -987,7 +1040,7 @@ index c8e0c23..b4c85d5 100644
        var anchorRaf = false
        var lostSince = 0
        var ANCHOR_LOST_MS = 1000
-@@ -1467,6 +2345,7 @@ window.__ModuleLoader__.load({
+@@ -1467,6 +2389,7 @@ window.__ModuleLoader__.load({
        function render() {
          host.textContent = ''
          ui.el = null
@@ -995,7 +1048,7 @@ index c8e0c23..b4c85d5 100644
          if (ui.mode === 'actions') {
            var bar = document.createElement('div')
            bar.className = 'dsh-ann-bar'
-@@ -1487,6 +2366,7 @@ window.__ModuleLoader__.load({
+@@ -1487,6 +2410,7 @@ window.__ModuleLoader__.load({
            card.className = 'dsh-ann-card'
            card.style.left = ui.pos.left + 'px'
            card.style.top = ui.pos.top + 'px'
@@ -1003,7 +1056,7 @@ index c8e0c23..b4c85d5 100644
            ui.el = card
            var head = document.createElement('div')
            head.className = 'dsh-ann-card-head'
-@@ -1513,7 +2393,16 @@ window.__ModuleLoader__.load({
+@@ -1513,7 +2437,16 @@ window.__ModuleLoader__.load({
              headMain.appendChild(del)
            }
            head.appendChild(headMain)
@@ -1021,13 +1074,28 @@ index c8e0c23..b4c85d5 100644
            card.appendChild(head)
            var quote = document.createElement('div')
            quote.className = 'dsh-ann-quote'
-@@ -1525,13 +2414,20 @@ window.__ModuleLoader__.load({
+@@ -1525,13 +2458,43 @@ window.__ModuleLoader__.load({
            ta.placeholder = t('edit.placeholder')
            ta.value = ui.noteDraft
            ta.spellcheck = false
 -          ta.addEventListener('input', function () { ui.noteDraft = ta.value })
-+          ta.addEventListener('input', function () { ui.noteDraft = ta.value; ui.interacted = true })
-+          ta.addEventListener('focus', function () { ui.interacted = true })
++          var rememberTaSelection = function () {
++            if (ui.refs === null || ui.refs.ta !== ta) return
++            ui.taSelection = { start: ta.selectionStart, end: ta.selectionEnd }
++          }
++          ta.addEventListener('input', function () {
++            ui.noteDraft = ta.value
++            ui.interacted = true
++            rememberTaSelection()
++          })
++          ta.addEventListener('focus', function () {
++            ui.interacted = true
++            rememberTaSelection()
++          })
++          ta.addEventListener('click', rememberTaSelection)
++          ta.addEventListener('keyup', rememberTaSelection)
++          ta.addEventListener('select', rememberTaSelection)
++          ta.addEventListener('blur', rememberTaSelection)
            ta.addEventListener('keydown', function (e) {
              if (e.key === 'Enter' && !e.shiftKey && !isImeKeyBlocked(e)) { e.preventDefault(); saveAnnotation() }
            })
@@ -1039,11 +1107,19 @@ index c8e0c23..b4c85d5 100644
            var row = document.createElement('div')
            row.className = 'dsh-ann-row'
 +          var mic = iconButton('dsh-ann-icon dsh-ann-mic', ICONS.mic, t('voice.start'), toggleVoice)
++          // 点麦克风不要让文本框失焦：保留光标/选区；失焦前也记下位置。
++          mic.addEventListener('pointerdown', function () {
++            if (ui.refs !== null && ui.refs.ta !== null
++              && (document.activeElement === ui.refs.ta || ui.taSelection !== null)) {
++              ui.taSelection = { start: ui.refs.ta.selectionStart, end: ui.refs.ta.selectionEnd }
++            }
++          })
++          mic.addEventListener('mousedown', function (e) { e.preventDefault() })
 +          row.appendChild(mic)
            var save = document.createElement('button')
            save.type = 'button'
            save.className = 'dsh-ann-action'
-@@ -1540,6 +2436,72 @@ window.__ModuleLoader__.load({
+@@ -1540,6 +2503,72 @@ window.__ModuleLoader__.load({
            save.addEventListener('click', saveAnnotation)
            row.appendChild(save)
            card.appendChild(row)
@@ -1116,7 +1192,7 @@ index c8e0c23..b4c85d5 100644
            if (ui.error !== null) {
              var err = document.createElement('div')
              err.className = 'dsh-ann-error'
-@@ -1547,8 +2509,14 @@ window.__ModuleLoader__.load({
+@@ -1547,8 +2576,14 @@ window.__ModuleLoader__.load({
              card.appendChild(err)
            }
            host.appendChild(card)
@@ -1133,7 +1209,7 @@ index c8e0c23..b4c85d5 100644
            requestAnimationFrame(function () {
              if (card.isConnected) positionEditor(card, ui.pos.left, ui.pos.top)
            })
-@@ -1860,23 +2828,37 @@ window.__ModuleLoader__.load({
+@@ -1860,23 +2895,39 @@ window.__ModuleLoader__.load({
          return anchor
        }
  
@@ -1148,6 +1224,7 @@ index c8e0c23..b4c85d5 100644
 +        ui.settingsOpen = false
 +        ui.outsideCount = 0
 +        ui.pendingNextSelection = null
++        ui.taSelection = null
 +        outsidePending = null
          ui.pendingAnchor = captureAnchor(ui.quote)
          render()
@@ -1168,11 +1245,12 @@ index c8e0c23..b4c85d5 100644
 +        ui.settingsOpen = false
 +        ui.outsideCount = 0
 +        ui.pendingNextSelection = null
++        ui.taSelection = null
 +        outsidePending = null
          ui.pendingAnchor = null
          var range = locateQuote(q.text, q)
          var rect = range !== null ? range.getBoundingClientRect() : null
-@@ -1990,7 +2972,12 @@ window.__ModuleLoader__.load({
+@@ -1990,7 +3041,12 @@ window.__ModuleLoader__.load({
          })
        }
  
@@ -1186,7 +1264,7 @@ index c8e0c23..b4c85d5 100644
          var text = ui.quote
          if (text === '') { ui.error = t('error.noSelection'); render(); return }
          var note = ui.noteDraft.trim()
-@@ -2007,7 +2994,8 @@ window.__ModuleLoader__.load({
+@@ -2007,7 +3063,8 @@ window.__ModuleLoader__.load({
                closeToolbar()
                updateChip()
                renderMarkers()
@@ -1196,7 +1274,7 @@ index c8e0c23..b4c85d5 100644
                return
              }
            }
-@@ -2035,7 +3023,8 @@ window.__ModuleLoader__.load({
+@@ -2035,7 +3092,8 @@ window.__ModuleLoader__.load({
          closeToolbar()
          updateChip()
          renderMarkers()
@@ -1206,7 +1284,7 @@ index c8e0c23..b4c85d5 100644
        }
  
        function removeQuote(id) {
-@@ -2050,8 +3039,15 @@ window.__ModuleLoader__.load({
+@@ -2050,8 +3108,16 @@ window.__ModuleLoader__.load({
  
        function closeToolbar() {
          if (ui.mode === 'closed') return
@@ -1218,11 +1296,12 @@ index c8e0c23..b4c85d5 100644
 +        ui.settingsOpen = false
 +        ui.outsideCount = 0
 +        ui.pendingNextSelection = null
++        ui.taSelection = null
 +        outsidePending = null
          ui.error = null
          ui.busy = false
          ui.lastKey = ''
-@@ -2831,9 +3827,14 @@ window.__ModuleLoader__.load({
+@@ -2831,9 +3897,17 @@ window.__ModuleLoader__.load({
  
        // ---------- 清理 ----------
        return function () {
@@ -1232,6 +1311,9 @@ index c8e0c23..b4c85d5 100644
          document.removeEventListener('pointerdown', onDocPointerDown, true)
 +        document.removeEventListener('pointerup', onOutsidePointerUp, true)
 +        document.removeEventListener('pointercancel', onOutsidePointerCancel, true)
++        document.removeEventListener('pointerup', onSelectionPointerUp, true)
++        document.removeEventListener('pointercancel', onSelectionPointerCancel, true)
++        selectionPointerDown = false
 +        document.removeEventListener('copy', onCopyCancel, true)
 +        document.removeEventListener('visibilitychange', onVisibilityChange)
          document.removeEventListener('keydown', onKeyDown, true)
@@ -1381,10 +1463,10 @@ index ebc6a07..07f587d 100644
    "dsh": {
 diff --git a/test/auto-annotation.test.mjs b/test/auto-annotation.test.mjs
 new file mode 100644
-index 0000000..dbd1ef7
+index 0000000..8dbd1d8
 --- /dev/null
 +++ b/test/auto-annotation.test.mjs
-@@ -0,0 +1,467 @@
+@@ -0,0 +1,509 @@
 +import test from 'node:test'
 +import assert from 'node:assert/strict'
 +import fs from 'node:fs'
@@ -1848,6 +1930,48 @@ index 0000000..dbd1ef7
 +    assert.equal(document.querySelector('.dsh-ann-card'), null)
 +    assert.equal(fixture.speechCalls.transcribe.length, 0)
 +    assert.equal(pendingQuotes(window).length, 0)
++  } finally {
++    await fixture.close()
++  }
++})
++
++test('拖拽选区时按住鼠标不打开批注框，松开鼠标后才打开', async () => {
++  const fixture = mount({ autoOpen: true, autoVoice: false })
++  try {
++    const { document, window, sourceNode } = fixture
++    document.body.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, button: 0 }))
++    selectText(window, sourceNode)
++    await wait(320)
++    assert.equal(document.querySelector('.dsh-ann-card'), null, '鼠标按住期间不应打开批注框')
++    document.body.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, button: 0 }))
++    await wait(320)
++    assert.ok(document.querySelector('.dsh-ann-card'), '松开鼠标后才应打开批注框')
++  } finally {
++    await fixture.close()
++  }
++})
++
++test('语音转写按批注文本框的光标/选区插入，而不是追加到末尾', async () => {
++  const fixture = mount({ autoOpen: true, autoVoice: false }, { voice: true })
++  try {
++    const { document, window } = fixture
++    await fixture.selectAndSettle()
++    const card = document.querySelector('.dsh-ann-card')
++    assert.ok(card)
++    const textarea = card.querySelector('.dsh-ann-input')
++    textarea.value = 'abcd'
++    textarea.dispatchEvent(new window.Event('input', { bubbles: true }))
++    textarea.focus()
++    textarea.setSelectionRange(1, 3)
++    textarea.dispatchEvent(new window.Event('select', { bubbles: true }))
++    textarea.blur()
++    document.querySelector('.dsh-ann-mic').click()
++    await wait(60)
++    assert.match(document.querySelector('.dsh-ann-voice-status').textContent, /正在录音/)
++    document.querySelector('.dsh-ann-mic').click()
++    await wait(100)
++    assert.equal(textarea.value, 'a语音文字d')
++    assert.equal(document.querySelector('.dsh-ann-input').selectionStart, 5)
 +  } finally {
 +    await fixture.close()
 +  }

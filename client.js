@@ -1440,6 +1440,7 @@ window.__ModuleLoader__.load({
         settingsOpen: false, // 编辑框底部的设置区是否展开
         outsideCount: 0,     // 本次编辑框已经发生的框外左键动作次数（用于“两下关闭”）
         pendingNextSelection: null, // 框外动作中选中的下一段文字（Range，达到次数后用来开下一条）
+        taSelection: null,   // 批注文本框上次的光标/选区（点麦克风失焦后仍按它插入）
         refs: null,          // 当前编辑框内的 DOM 引用（文本域/麦克风/状态行）
       }
 
@@ -1488,6 +1489,7 @@ window.__ModuleLoader__.load({
       var ignoreUntil = 0
       var settleTimer = null
       var outsidePending = null
+      var selectionPointerDown = false
 
       // ---------- IME 合成 latch（对齐官方 InputBar composingRef）----------
       // macOS / 豆包等：compositionend 之后才会到 keydown(Enter, isComposing=false,
@@ -1656,25 +1658,50 @@ window.__ModuleLoader__.load({
         if (ui.mode === 'editing') updateVoiceUi()
       }
 
-      function insertVoiceText(text) {
-        if (ui.mode !== 'editing') return
+      /** 语音文字插入位置：正在编辑用当前选区；失焦但保留过选区时用上次光标；否则追加到末尾。 */
+      function voiceInsertionRange() {
         var ta = ui.refs !== null ? ui.refs.ta : null
         var value = ui.noteDraft || ''
         var start = value.length
         var end = value.length
-        if (ta !== null && document.activeElement === ta
-          && typeof ta.selectionStart === 'number' && typeof ta.selectionEnd === 'number') {
-          start = Math.max(0, Math.min(value.length, ta.selectionStart))
-          end = Math.max(start, Math.min(value.length, ta.selectionEnd))
+        var selected = null
+        if (ta !== null) {
+          if (document.activeElement === ta) {
+            selected = { start: ta.selectionStart, end: ta.selectionEnd }
+          } else if (ui.taSelection !== null) {
+            selected = ui.taSelection
+          }
         }
-        var next = value.slice(0, start) + text + value.slice(end)
+        if (selected !== null
+          && typeof selected.start === 'number' && typeof selected.end === 'number') {
+          start = Math.max(0, Math.min(value.length, selected.start))
+          end = Math.max(start, Math.min(value.length, selected.end))
+        }
+        return { ta: ta, value: value, start: start, end: end }
+      }
+
+      function applyVoiceText(text, focus) {
+        var loc = voiceInsertionRange()
+        var next = loc.value.slice(0, loc.start) + text + loc.value.slice(loc.end)
         ui.noteDraft = next
         ui.interacted = true
-        if (ta !== null && ta.isConnected) {
-          ta.value = next
-          ta.focus()
-          try { ta.setSelectionRange(start + text.length, start + text.length) } catch (_) { /* ignore */ }
+        var caret = loc.start + text.length
+        ui.taSelection = { start: caret, end: caret }
+        if (loc.ta !== null && loc.ta.isConnected) {
+          loc.ta.value = next
+          if (focus) {
+            loc.ta.focus()
+            try { loc.ta.setSelectionRange(caret, caret) } catch (_) { /* ignore */ }
+          } else if (document.activeElement === loc.ta) {
+            try { loc.ta.setSelectionRange(caret, caret) } catch (_) { /* ignore */ }
+          }
         }
+        return loc
+      }
+
+      function insertVoiceText(text) {
+        if (ui.mode !== 'editing') return
+        applyVoiceText(text, true)
         updateVoiceUi()
       }
 
@@ -1682,7 +1709,7 @@ window.__ModuleLoader__.load({
       function saveVoiceResult(text) {
         voice.saveAfterTranscribe = false
         voice.previewAfterTranscribe = false
-        if (text !== '') ui.noteDraft = (ui.noteDraft || '') + text
+        if (text !== '') applyVoiceText(text, false)
         voice.phase = 'idle'
         voice.recording = null
         voice.error = ''
@@ -1696,16 +1723,11 @@ window.__ModuleLoader__.load({
         voice.saveAfterTranscribe = false
         voice.previewAfterTranscribe = false
         if (ui.mode !== 'editing') return
-        if (text !== '') {
-          ui.noteDraft = (ui.noteDraft || '') + text
-          ui.interacted = true
-        }
+        if (text !== '') applyVoiceText(text, false)
         voice.phase = 'idle'
         voice.recording = null
         voice.error = ''
         voice.info = t('voice.previewHint')
-        var ta = ui.refs !== null ? ui.refs.ta : null
-        if (ta !== null) ta.value = ui.noteDraft
         updateVoiceUi()
       }
 
@@ -2008,6 +2030,11 @@ window.__ModuleLoader__.load({
           clearSettle()
           return
         }
+        // 鼠标还按着（正在拖拽选区）时不弹批注框；等 pointerup 后再识别并打开。
+        if (selectionPointerDown) {
+          clearSettle()
+          return
+        }
         var range = sel.getRangeAt(0)
         var anc = range.commonAncestorContainer
         var ancEl = anc instanceof Element ? anc : (anc && anc.parentElement)
@@ -2083,6 +2110,11 @@ window.__ModuleLoader__.load({
       host.addEventListener('pointerdown', onHostPointerDown)
 
       function onDocPointerDown(e) {
+        var pointerButton = typeof e.button === 'number' ? e.button : 0
+        if (pointerButton === 0) {
+          selectionPointerDown = true
+          clearSettle()
+        }
         if (ui.mode === 'actions' && !host.contains(e.target) && !overlay.contains(e.target)) {
           closeToolbar()
           return
@@ -2090,13 +2122,12 @@ window.__ModuleLoader__.load({
         if (ui.mode === 'editing') {
           var inside = host.contains(e.target) || overlay.contains(e.target) || numLayer.contains(e.target)
           if (!inside) {
-            var button = typeof e.button === 'number' ? e.button : 0
-            if (button === 2) {
+            if (pointerButton === 2) {
               // 右键取消当前批注；不阻止浏览器原生右键菜单。
               closeToolbar()
               return
             }
-            if (button !== 0) return
+            if (pointerButton !== 0) return
             // 左键点批注框外：等 pointerup 后判断是普通点击还是拖选了下一段文字，
             // 再按 settings.outsideClicks / selectionBehavior 计数或切换。
             outsidePending = { pointerId: e.pointerId, selection: selectionSnapshot() }
@@ -2125,6 +2156,20 @@ window.__ModuleLoader__.load({
       function onOutsidePointerCancel() { outsidePending = null }
       document.addEventListener('pointerup', onOutsidePointerUp, true)
       document.addEventListener('pointercancel', onOutsidePointerCancel, true)
+
+      function onSelectionPointerUp(e) {
+        var pointerButton = typeof e.button === 'number' ? e.button : 0
+        if (pointerButton !== 0 || !selectionPointerDown) return
+        selectionPointerDown = false
+        if (ui.mode === 'closed') {
+          setTimeout(function () {
+            if (ui.mode === 'closed') onSelection()
+          }, 0)
+        }
+      }
+      function onSelectionPointerCancel() { selectionPointerDown = false }
+      document.addEventListener('pointerup', onSelectionPointerUp, true)
+      document.addEventListener('pointercancel', onSelectionPointerCancel, true)
 
       /** 默认语音/自动批注时，复制键（含原选区右键菜单里的复制）取消尚未交互的自动批注。 */
       function onCopyCancel() {
@@ -2413,8 +2458,23 @@ window.__ModuleLoader__.load({
           ta.placeholder = t('edit.placeholder')
           ta.value = ui.noteDraft
           ta.spellcheck = false
-          ta.addEventListener('input', function () { ui.noteDraft = ta.value; ui.interacted = true })
-          ta.addEventListener('focus', function () { ui.interacted = true })
+          var rememberTaSelection = function () {
+            if (ui.refs === null || ui.refs.ta !== ta) return
+            ui.taSelection = { start: ta.selectionStart, end: ta.selectionEnd }
+          }
+          ta.addEventListener('input', function () {
+            ui.noteDraft = ta.value
+            ui.interacted = true
+            rememberTaSelection()
+          })
+          ta.addEventListener('focus', function () {
+            ui.interacted = true
+            rememberTaSelection()
+          })
+          ta.addEventListener('click', rememberTaSelection)
+          ta.addEventListener('keyup', rememberTaSelection)
+          ta.addEventListener('select', rememberTaSelection)
+          ta.addEventListener('blur', rememberTaSelection)
           ta.addEventListener('keydown', function (e) {
             if (e.key === 'Enter' && !e.shiftKey && !isImeKeyBlocked(e)) { e.preventDefault(); saveAnnotation() }
           })
@@ -2426,6 +2486,14 @@ window.__ModuleLoader__.load({
           var row = document.createElement('div')
           row.className = 'dsh-ann-row'
           var mic = iconButton('dsh-ann-icon dsh-ann-mic', ICONS.mic, t('voice.start'), toggleVoice)
+          // 点麦克风不要让文本框失焦：保留光标/选区；失焦前也记下位置。
+          mic.addEventListener('pointerdown', function () {
+            if (ui.refs !== null && ui.refs.ta !== null
+              && (document.activeElement === ui.refs.ta || ui.taSelection !== null)) {
+              ui.taSelection = { start: ui.refs.ta.selectionStart, end: ui.refs.ta.selectionEnd }
+            }
+          })
+          mic.addEventListener('mousedown', function (e) { e.preventDefault() })
           row.appendChild(mic)
           var save = document.createElement('button')
           save.type = 'button'
@@ -2837,6 +2905,7 @@ window.__ModuleLoader__.load({
         ui.settingsOpen = false
         ui.outsideCount = 0
         ui.pendingNextSelection = null
+        ui.taSelection = null
         outsidePending = null
         ui.pendingAnchor = captureAnchor(ui.quote)
         render()
@@ -2857,6 +2926,7 @@ window.__ModuleLoader__.load({
         ui.settingsOpen = false
         ui.outsideCount = 0
         ui.pendingNextSelection = null
+        ui.taSelection = null
         outsidePending = null
         ui.pendingAnchor = null
         var range = locateQuote(q.text, q)
@@ -3046,6 +3116,7 @@ window.__ModuleLoader__.load({
         ui.settingsOpen = false
         ui.outsideCount = 0
         ui.pendingNextSelection = null
+        ui.taSelection = null
         outsidePending = null
         ui.error = null
         ui.busy = false
@@ -3452,9 +3523,9 @@ window.__ModuleLoader__.load({
       }
 
       // 轮标题（dsh-turn 等按 innerText 取标题的插件）只能看到气泡里留下的文本。
-      // 原先只留「批注 ×N」，纯批注消息的标题就只剩一个计数；现在把原文用
-      // ASCII 竖线 | 包起来放在标签开头，标题即可按“被批注的原文”识别这一轮，
-      // 同时把批注来源与用户自己输入的问题区分开；竖线比全角括号省宽度。
+      // 原先只留「批注 ×N」，纯批注消息的标题就只剩一个计数；现在把原文放在
+      // 标签开头、末尾加 ASCII 竖线 | 作分隔符，标题即可按“被批注的原文”识别
+      // 这一轮，同时把批注来源与用户自己输入的问题区分开；竖线比全角括号省宽度。
       var TITLE_QUOTE_CHARS = 32
       var TITLE_QUOTE_ITEMS = 3
 
@@ -3471,7 +3542,7 @@ window.__ModuleLoader__.load({
         return text
       }
 
-      /** 标签文本：最多取前 N 条原文，逐条用 ASCII 竖线包住；没有原文时退回「批注 ×N」。 */
+      /** 标签文本：最多取前 N 条原文，逐条末尾加 ASCII 竖线分隔；没有原文时退回「批注 ×N」。 */
       function bubbleTagText(items) {
         var parts = []
         var hasMore = false
@@ -3479,11 +3550,11 @@ window.__ModuleLoader__.load({
           var quote = titleQuoteText(items[i])
           if (quote === '') continue
           if (parts.length >= TITLE_QUOTE_ITEMS) { hasMore = true; break }
-          parts.push('|' + quote + '|')
+          parts.push(quote + '|')
         }
         if (parts.length === 0) return t('bubble.tag', { n: items.length }) + ' '
         // 末尾留一个空格：标签在气泡里是 inline-block，innerText 不会补间距，
-        // 没有它标题会变成「|原文|问题」；纯批注标题会被 trim 掉。
+        // 没有它标题会变成「原文|问题」；纯批注标题会被 trim 掉。
         return parts.join(' ') + (hasMore ? '…' : '') + ' '
       }
 
@@ -3554,7 +3625,7 @@ window.__ModuleLoader__.load({
         })(items)
         tag.__annotationItems = items
         // 标签放在气泡最前面：批注块原本就在消息开头，标题提取（innerText）
-        // 优先看到 |原文| 而不是后面的问题；纯批注消息则只剩这段原文。
+        // 优先看到原文|而不是后面的问题；纯批注消息则只剩这段原文。
         bubble.insertBefore(tag, bubble.firstChild)
         console.log('[annotation] 气泡已贴批注标签 ×' + items.length)
       }
@@ -3874,6 +3945,9 @@ window.__ModuleLoader__.load({
         document.removeEventListener('pointerdown', onDocPointerDown, true)
         document.removeEventListener('pointerup', onOutsidePointerUp, true)
         document.removeEventListener('pointercancel', onOutsidePointerCancel, true)
+        document.removeEventListener('pointerup', onSelectionPointerUp, true)
+        document.removeEventListener('pointercancel', onSelectionPointerCancel, true)
+        selectionPointerDown = false
         document.removeEventListener('copy', onCopyCancel, true)
         document.removeEventListener('visibilitychange', onVisibilityChange)
         document.removeEventListener('keydown', onKeyDown, true)

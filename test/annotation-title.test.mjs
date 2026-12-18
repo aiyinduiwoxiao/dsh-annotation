@@ -51,7 +51,7 @@ function mount(bodies, locale) {
   }
 }
 
-test('纯批注消息的轮标题显示 |原文|，不再只剩计数', async () => {
+test('纯批注消息的轮标题显示原文|，不再只剩计数', async () => {
   const fixture = mount([ANNOTATION_ONLY])
   try {
     const row = fixture.rows[0]
@@ -59,8 +59,8 @@ test('纯批注消息的轮标题显示 |原文|，不再只剩计数', async ()
     const tag = row.querySelector('[data-annotation-bubble-tag]')
     assert.ok(tag, '应贴上批注标签')
     assert.equal(tag.getAttribute('data-annotation-count'), '1')
-    assert.match(tag.textContent, /^\|第一段原文\|\s*$/)
-    assert.equal(turnTitle(row), '|第一段原文|')
+    assert.match(tag.textContent, /^第一段原文\|\s*$/)
+    assert.equal(turnTitle(row), '第一段原文|')
     assert.doesNotMatch(bubble.textContent, /我批注了以下/)
     assert.doesNotMatch(turnTitle(row), /批注 ×1/)
   } finally {
@@ -68,13 +68,13 @@ test('纯批注消息的轮标题显示 |原文|，不再只剩计数', async ()
   }
 })
 
-test('带提问时标题先看到 |原文|，区分用户问题', async () => {
+test('带提问时标题先看到原文|，区分用户问题', async () => {
   const fixture = mount([WITH_QUESTION])
   try {
     const row = fixture.rows[0]
     const bubble = row.querySelector('.msg-bubble')
     const title = turnTitle(row)
-    assert.equal(title, '|第二段原文| 这是什么？')
+    assert.equal(title, '第二段原文| 这是什么？')
     assert.doesNotMatch(bubble.textContent, /我批注了以下/)
     assert.match(bubble.textContent, /这是什么？/)
   } finally {
@@ -108,9 +108,9 @@ test('多条批注取前三条、长原文截断、来源前缀不进标题', as
     const tag = row.querySelector('[data-annotation-bubble-tag]')
     assert.ok(tag)
     assert.equal(tag.getAttribute('data-annotation-count'), '4')
-    assert.ok(tag.textContent.startsWith('|' + '长'.repeat(32) + '…|'), tag.textContent)
-    assert.match(tag.textContent, /\|第二段原文\|/)
-    assert.match(tag.textContent, /\|第三段原文\|/)
+    assert.ok(tag.textContent.startsWith('长'.repeat(32) + '…|'), tag.textContent)
+    assert.match(tag.textContent, /第二段原文\|/)
+    assert.match(tag.textContent, /第三段原文\|/)
     assert.doesNotMatch(tag.textContent, /第四段原文/)
     assert.doesNotMatch(tag.textContent, /docs\/a\.md/)
     assert.ok(tag.textContent.trimEnd().endsWith('…'), tag.textContent)
@@ -119,16 +119,16 @@ test('多条批注取前三条、长原文截断、来源前缀不进标题', as
   }
 })
 
-test('语言切换保留 |原文|，不退回“批注 ×N / Annotations ×N”', async () => {
+test('语言切换保留原文|，不退回“批注 ×N / Annotations ×N”', async () => {
   const fixture = mount([ANNOTATION_ONLY], true)
   try {
     const tag = fixture.rows[0].querySelector('[data-annotation-bubble-tag]')
-    assert.match(tag.textContent, /^\|第一段原文\|/)
+    assert.match(tag.textContent, /^第一段原文\|/)
     fixture.setLocale('en')
-    assert.match(tag.textContent, /^\|第一段原文\|/)
+    assert.match(tag.textContent, /^第一段原文\|/)
     assert.doesNotMatch(tag.textContent, /Annotations ×/)
     fixture.setLocale('ru')
-    assert.match(tag.textContent, /^\|第一段原文\|/)
+    assert.match(tag.textContent, /^第一段原文\|/)
     assert.doesNotMatch(tag.textContent, /Аннотации ×/)
   } finally {
     await fixture.close()
