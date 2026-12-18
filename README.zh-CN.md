@@ -8,15 +8,17 @@
 
 <p align="center">DSH Web 选中批注插件：选文字 → 批注 → 回车随消息发给模型，回复按批注编号逐条对照</p>
 
-<p align="center"><strong>🌐 <a href="https://omdsh-dev.github.io/dsh-annotation/">在线产品站：在 DSH 中体验 dsh-annotation</a></strong></p>
+<p align="center"><strong>🌐 <a href="https://omdsh-dev.github.io/dsh-annotation/">上游在线产品站（原版）：在 DSH 中体验 dsh-annotation</a></strong></p>
 
 <p align="center">
   <img src="https://badgen.net/badge/license/MIT/blue" alt="license">
 </p>
-<img width="2940" height="1770" alt="image" src="https://github.com/user-attachments/assets/c3186efc-44d3-4e7f-9523-1902d9d037e9" />
-<img width="2940" height="1770" alt="image" src="https://github.com/user-attachments/assets/0b48ac02-4648-4b94-8d8f-344f8b7c25b4" />
-<img width="2940" height="1770" alt="image" src="https://github.com/user-attachments/assets/8b2610d0-3d00-41be-b314-bac2fe616787" />
-<img width="2940" height="1770" alt="image" src="https://github.com/user-attachments/assets/9b66deea-3786-4296-9b0d-52873a15f5e1" />
+> **关于例图**：下面 4 张图沿用上游 README，展示基础批注流程和旧版交互；本 fork 默认开启「选中即批注」「打开即语音」，气泡标签也改为原文末尾带 `|`。当前界面与行为请以下方「本地 fork」说明和能力表为准。
+
+<img width="2940" height="1770" alt="上游原版示例图 1" src="https://github.com/user-attachments/assets/c3186efc-44d3-4e7f-9523-1902d9d037e9" />
+<img width="2940" height="1770" alt="上游原版示例图 2" src="https://github.com/user-attachments/assets/0b48ac02-4648-4b94-8d8f-344f8b7c25b4" />
+<img width="2940" height="1770" alt="上游原版示例图 3" src="https://github.com/user-attachments/assets/8b2610d0-3d00-41be-b314-bac2fe616787" />
+<img width="2940" height="1770" alt="上游原版示例图 4" src="https://github.com/user-attachments/assets/9b66deea-3786-4296-9b0d-52873a15f5e1" />
 
 选中助手回复里的任意文字即可批注（批注内容可留空 = 仅标记原文），跨消息、跨回合连续收集；底部输入框旁出现「批注 ×N」标签（悬浮可见全部内容、可删单条）；直接回车，批注块随输入框里的问题一起发给模型。**你的消息气泡里不会出现批注块文本**——问题前显示「被批注的原文|」标签（最多 3 条、每条 32 字；hover 看全部内容，绘制前隐藏、零闪烁）；模型回复按「Annotation 1：…」逐条回应，回复里的每个 Annotation 标签都可悬浮查看对应批注的原文与内容。
 
