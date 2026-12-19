@@ -1,6 +1,6 @@
 {
   "name": "dsh-annotation",
-  "version": "1.4.11-fork.13",
+  "version": "1.4.11-fork.14",
   "private": true,
   "type": "module",
   "description": "Fork of @changfenhuang/dsh-annotation: quoted source text in user-bubble tags plus a local prototype with annotate-on-select, voice input in the annotation box, and settings switches.",

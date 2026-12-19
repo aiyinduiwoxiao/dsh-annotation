@@ -265,6 +265,9 @@ window.__ModuleLoader__.load({
           contextTab: '相邻行',
           close: '关闭',
           contextMissing: '当前页面中找不到这段原文的相邻行上下文',
+          jumpLabel: '跳到原文',
+          jumpHint: '点击跳到原消息位置并居中',
+          jumpMissing: '当前页面找不到原文位置，可能原消息尚未加载',
         },
         toast: {
           attachFail: '批注拼稿失败，消息将不带批注发送：',
@@ -345,6 +348,9 @@ window.__ModuleLoader__.load({
           contextTab: 'Adjacent lines',
           close: 'Close',
           contextMissing: 'Adjacent-line context for this passage is not available in the current page.',
+          jumpLabel: 'Jump to source',
+          jumpHint: 'Click to jump to the source message and center it',
+          jumpMissing: 'The source message is not available in the current page.',
         },
         toast: {
           attachFail: 'Failed to attach annotations; the message will be sent without them: ',
@@ -428,6 +434,9 @@ window.__ModuleLoader__.load({
           contextTab: 'Соседние строки',
           close: 'Закрыть',
           contextMissing: 'Контекст соседних строк для этого фрагмента сейчас недоступен.',
+          jumpLabel: 'К источнику',
+          jumpHint: 'Нажмите, чтобы перейти к исходному сообщению по центру',
+          jumpMissing: 'Исходное сообщение на текущей странице недоступно.',
         },
         toast: {
           attachFail: 'Не удалось собрать аннотации; сообщение уйдёт без них: ',
@@ -4020,6 +4029,109 @@ window.__ModuleLoader__.load({
         body.appendChild(box)
       }
 
+      function replyLocateSourceRange(currentRow, item) {
+        var raw = stripReplySourcePrefix(item && item.text)
+        if (raw === '') return { range: null, source: null }
+        var source = replyContextSource(currentRow, item)
+        if (source !== null) {
+          var spans = allNormSpans(source.textContent || '', raw)
+          if (spans.length > 0) {
+            return {
+              range: rangeFromOffset(source, spans[0].start, spans[0].end - spans[0].start),
+              source: source,
+            }
+          }
+        }
+        try {
+          var located = locateQuote(raw, item)
+          if (located !== null) {
+            return { range: located, source: annotationRootOf(located.commonAncestorContainer) }
+          }
+        } catch (_) {}
+        return { range: null, source: null }
+      }
+
+      function replyVisibleRect(range) {
+        var rects = []
+        try { rects = Array.from(range.getClientRects()) } catch (_) { rects = [] }
+        var best = null
+        for (var i = 0; i < rects.length; i++) {
+          var r = rects[i]
+          if (r.width <= 0 || r.height <= 0) continue
+          if (best === null) {
+            best = { top: r.top, bottom: r.bottom, left: r.left, right: r.right }
+          } else {
+            best.top = Math.min(best.top, r.top)
+            best.bottom = Math.max(best.bottom, r.bottom)
+            best.left = Math.min(best.left, r.left)
+            best.right = Math.max(best.right, r.right)
+          }
+        }
+        if (best !== null) return best
+        try {
+          var node = range.startContainer
+          var el = node instanceof Element ? node : node.parentElement
+          if (el !== null) return el.getBoundingClientRect()
+        } catch (_) {}
+        return null
+      }
+
+      function replyScrollContainer(el) {
+        var node = el
+        while (node !== null && node !== document.body && node !== document.documentElement) {
+          var style = window.getComputedStyle(node)
+          if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1) return node
+          node = node.parentElement
+        }
+        return null
+      }
+
+      function replyFlashRange(range) {
+        try {
+          var rects = Array.from(range.getClientRects())
+          var boxes = []
+          for (var i = 0; i < rects.length; i++) {
+            var r = rects[i]
+            if (r.width <= 0 || r.height <= 0) continue
+            var box = document.createElement('div')
+            box.style.cssText = 'position:fixed;z-index:1199;pointer-events:none;box-sizing:border-box;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;border:1px solid rgba(76,154,255,.8);background:rgba(76,154,255,.16);border-radius:3px;transition:opacity .35s ease;'
+            document.body.appendChild(box)
+            boxes.push(box)
+          }
+          if (boxes.length === 0) return
+          setTimeout(function () {
+            for (var b = 0; b < boxes.length; b++) boxes[b].style.opacity = '0'
+            setTimeout(function () {
+              for (var c = 0; c < boxes.length; c++) boxes[c].remove()
+            }, 400)
+          }, 1000)
+        } catch (_) {}
+      }
+
+      /** 跳到原消息里的被批注文字，并把它滚到会话视口中央。 */
+      function jumpToReplySource(currentRow, item) {
+        var loc = replyLocateSourceRange(currentRow, item)
+        if (loc.range === null) {
+          showToast(t('reply.jumpMissing'))
+          return false
+        }
+        var rect = replyVisibleRect(loc.range)
+        var target = replyNearestBlock(loc.range.startContainer, loc.source || document.body)
+        if (target === null) target = loc.source
+        if (target === null) target = loc.range.startContainer.parentElement
+        var container = target !== null ? replyScrollContainer(target) : null
+        if (container !== null && rect !== null) {
+          var cr = container.getBoundingClientRect()
+          var delta = rect.top + (rect.bottom - rect.top) / 2 - (cr.top + cr.height / 2)
+          container.scrollTo({ top: Math.max(0, container.scrollTop + delta), behavior: 'smooth' })
+        } else if (rect !== null) {
+          var center = rect.top + (rect.bottom - rect.top) / 2
+          window.scrollTo({ top: Math.max(0, window.scrollY + center - window.innerHeight / 2), behavior: 'smooth' })
+        }
+        setTimeout(function () { replyFlashRange(loc.range) }, 420)
+        return true
+      }
+
       function buildReplyInlineSection(num, item, currentRow) {
         var section = document.createElement('div')
         section.setAttribute('data-annotation-reply-inline-section', '')
@@ -4030,6 +4142,13 @@ window.__ModuleLoader__.load({
         title.style.cssText = 'font-weight:600;margin-right:auto;'
         title.textContent = t('reply.headWithQuote', { n: num })
         head.appendChild(title)
+        var jump = document.createElement('button')
+        jump.type = 'button'
+        jump.textContent = t('reply.jumpLabel')
+        jump.title = t('reply.jumpHint')
+        jump.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;padding:3px 10px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:inherit;cursor:pointer;'
+        jump.addEventListener('click', function () { jumpToReplySource(currentRow, item) })
+        head.appendChild(jump)
         var tabs = document.createElement('div')
         tabs.style.cssText = 'display:inline-flex;border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;overflow:hidden;'
         function makeTab(label) {
@@ -4062,8 +4181,10 @@ window.__ModuleLoader__.load({
         }
         function renderSource() {
           var quote = document.createElement('div')
-          quote.style.cssText = 'white-space:pre-wrap;word-break:break-word;color:var(--dsw-alias-label-primary);'
+          quote.style.cssText = 'white-space:pre-wrap;word-break:break-word;color:var(--dsw-alias-label-primary);cursor:pointer;'
           quote.textContent = item.text || ''
+          quote.title = t('reply.jumpHint')
+          quote.addEventListener('click', function () { jumpToReplySource(currentRow, item) })
           body.appendChild(quote)
           appendNote()
         }
