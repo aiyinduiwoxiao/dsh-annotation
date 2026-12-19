@@ -31,7 +31,7 @@ Select any text in an assistant reply to annotate it (the annotation body may be
 >    `innerText`), so a turn is identified by the quoted source text rather than only a count.
 >    The pipes also separate annotation text from the user's own question. Hovering the chip still
 >    shows every annotation and the total count.
-> 2. **Interaction prototype** (1.4.11-fork.11, 2026-12-18): settings switches, annotate-on-select,
+> 2. **Interaction prototype** (1.4.11-fork.12, 2026-12-18): settings switches, annotate-on-select,
 >    and voice input in the annotation box. These switches default to on and live under **Settings**
 >    in the annotation box header:
 >    - *Annotate on select*: selecting text opens the annotation box directly instead of the
@@ -47,7 +47,7 @@ Select any text in an assistant reply to annotate it (the annotation body may be
 >      a normal click from a drag selection by comparing the selection across pointerdown/pointerup. Recognition reuses the `speech` Remote mounted by
 >      DSH's experimental Voice input bundle. Without that bundle the annotation box still works
 >      and only reports that voice is unavailable.
-> 3. **Expandable reply annotations** (1.4.11-fork.11, 2026-12-19): click an `Annotation N` chip to expand the full annotated source plus an "Adjacent lines" view that highlights the annotated line and shows up to two context lines above and below in a diff-like style; chip and panel font sizes follow the body text.
+> 3. **Auto-expanded reply annotations** (1.4.11-fork.12, 2026-12-19): an `Annotation N` chip now expands the full annotated source inline below its block without a click; an "Adjacent lines" tab reuses the rendered source DOM (preserving Markdown/code styling) and highlights the annotated block with neighboring blocks; chip and detail font sizes follow the body text.
 
 > Upstream project: [omdsh-dev/dsh-annotation](https://github.com/omdsh-dev/dsh-annotation) (MIT).
 > Third-party copyright and license notices are in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
@@ -70,7 +70,7 @@ Sidebar file annotations (DSH 0.1.6-alpha.1): select plain text, Markdown, or co
 | Enter sends with your message | Annotation block + the question in the input box are sent to the model together (the model receives the full content) |
 | Hidden in your bubble | The annotation block is removed from your bubble's DOM the moment you send (before the browser paints), leaving an `annotated passage\|` chip before the question (hover for all items and the count); historical messages self-heal after a refresh |
 | Numbered reply correspondence | A format instruction is injected into the message so the model replies `Annotation 1: …` … `Annotation N: …` one by one |
-| Reply annotation chips | `Annotation N:` in the reply renders as hoverable chips showing the passage + your note; click to expand the full source and an "Adjacent lines" diff-style view; font size follows the body text |
+| Reply annotation chips | `Annotation N:` in the reply renders as a chip with an inline panel below its block showing the full source + note; switch between "Source" and "Adjacent lines"; adjacent lines reuse the rendered source DOM; font size follows the body text |
 
 ## Interaction flow
 
@@ -87,7 +87,7 @@ Select assistant text ──▶ (default) annotation box (note optional; may aut
                                 ▼
     Model receives: annotation block (number + passage + note) + your question
 Your bubble: question + "annotated passage|" chip (zero flicker; turn titles can identify it)
-    Model reply: Annotation 1: … Annotation 2: … (hoverable; click to expand source / adjacent lines)
+    Model reply: Annotation 1: … Annotation 2: … (source / adjacent lines expand inline below each block)
 ```
 
 ## Install (local fork)
@@ -171,6 +171,7 @@ npm run check   # build + syntax checks + tests
 
 | Version | Highlights |
 |---|---|
+| v1.4.11-fork.12 | Reply annotation source now expands inline automatically (no click); adjacent-line view reuses the rendered source DOM (preserving Markdown/code styling); font size follows the body text |
 | v1.4.11-fork.11 | Clicking an `Annotation N` reply chip expands the full source plus an "Adjacent lines" diff-style context; chip and panel font sizes follow the body text |
 | v1.4.11-fork.10 | Popup left edge and width now match the body column exactly; top boundary uses the conversation scrollport instead of misidentifying content headers (edited-files/reasoning blocks), also fixing marker clipping |
 | v1.4.11-fork.9 | Pending-annotation popup always above the chip, same width as the body column, all text follows --dsh-content-font-size, and scroll position is remembered |

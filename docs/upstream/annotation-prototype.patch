@@ -1,5 +1,5 @@
 diff --git a/client.js b/client.js
-index c8e0c23..857ecfe 100644
+index c8e0c23..0a676d5 100644
 --- a/client.js
 +++ b/client.js
 @@ -25,6 +25,16 @@
@@ -1536,37 +1536,18 @@ index c8e0c23..857ecfe 100644
                })
                ui.quotes = []
                annotationAttached = false
-@@ -2635,12 +3761,247 @@ window.__ModuleLoader__.load({
+@@ -2631,61 +3757,270 @@ window.__ModuleLoader__.load({
+         // 匹配不到完整「Annotation N：」时静默：正文里出现 annotation 这个词
+         // （模型自己的措辞、英文注解说明等）本来就不该产生任何日志。
+         if (done > 0) {
++          mountReplyInlineDetails(row, items)
+           console.log('[annotation] 回复批注芯片 ×' + done, row.querySelectorAll('[data-annotation-reply-chip]').length + ' 个元素')
          }
        }
  
 -      /** 构造「Annotation N」芯片（hover 显示该批注的原文与批注内容）。
-+      // ---------- 回复批注芯片：点击展开原文 / 相邻行 ----------
-+      var replyDetail = null
-+      var replyDetailChip = null
-+      function closeReplyDetail() {
-+        if (replyDetail !== null) replyDetail.remove()
-+        replyDetail = null
-+        replyDetailChip = null
-+      }
-+      function onReplyDetailPointerDown(e) {
-+        if (replyDetail === null) return
-+        if (replyDetail.contains(e.target)) return
-+        if (replyDetailChip !== null && replyDetailChip.contains(e.target)) return
-+        closeReplyDetail()
-+      }
-+      function onReplyDetailKeyDown(e) {
-+        if (e.key === 'Escape' && replyDetail !== null) closeReplyDetail()
-+      }
-+      function onReplyDetailScroll(e) {
-+        if (replyDetail === null) return
-+        if (e.target === replyDetail || (e.target instanceof Node && replyDetail.contains(e.target))) return
-+        closeReplyDetail()
-+      }
-+      document.addEventListener('pointerdown', onReplyDetailPointerDown, true)
-+      document.addEventListener('keydown', onReplyDetailKeyDown, true)
-+      window.addEventListener('scroll', onReplyDetailScroll, true)
-+
+-       *  `item` 必定存在：调用方只在编号能对应到批注条目时才生成芯片。 */
++      // ---------- 回复批注芯片：直接展开原文 / 相邻行 ----------
 +      function replyTextOf(el) {
 +        if (el === null || el === undefined) return ''
 +        var out = ''
@@ -1608,64 +1589,110 @@ index c8e0c23..857ecfe 100644
 +        }
 +        return null
 +      }
-+      /** 返回被批注行及前后各两行；找不到源文本时返回 null。 */
-+      function replyContextLines(currentRow, item) {
++      var REPLY_BLOCK_TAGS = { P: 1, LI: 1, PRE: 1, BLOCKQUOTE: 1, H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1, TD: 1, TH: 1, DT: 1, DD: 1, FIGCAPTION: 1 }
++
++      function replyNearestBlock(node, root) {
++        var el = node instanceof Element ? node : (node !== null ? node.parentElement : null)
++        while (el !== null && el !== root) {
++          if (REPLY_BLOCK_TAGS[el.tagName] === 1) return el
++          el = el.parentElement
++        }
++        return null
++      }
++
++      function replyMarkdownClass(block, source) {
++        var el = block
++        while (el !== null && el !== document.body) {
++          var cls = el.getAttribute('class') || ''
++          var m = /(?:^|\s)([^\s]+_markdown)(?=\s|$)/.exec(cls)
++          if (m !== null) return m[1]
++          if (el === source) break
++          el = el.parentElement
++        }
++        return ''
++      }
++
++      function replyQuoteBlock(source, raw) {
++        var full = source.textContent || ''
++        var spans = allNormSpans(full, raw)
++        if (spans.length === 0) return null
++        var range = rangeFromOffset(source, spans[0].start, spans[0].end - spans[0].start)
++        if (range === null) return null
++        var block = replyNearestBlock(range.startContainer, source)
++        if (block === null) return null
++        var parent = block.parentElement
++        var siblings = []
++        if (parent !== null) {
++          for (var i = 0; i < parent.children.length; i++) {
++            var child = parent.children[i]
++            if (REPLY_BLOCK_TAGS[child.tagName] === 1) siblings.push(child)
++          }
++        }
++        var idx = siblings.indexOf(block)
++        return {
++          block: block,
++          before: idx > 0 ? siblings[idx - 1] : null,
++          after: idx >= 0 && idx + 1 < siblings.length ? siblings[idx + 1] : null,
++          moreBefore: idx > 1,
++          moreAfter: idx >= 0 && idx < siblings.length - 2,
++          markdownClass: replyMarkdownClass(block, source),
++        }
++      }
++
++      function replyRenderedContext(currentRow, item) {
 +        var raw = stripReplySourcePrefix(item && item.text)
 +        if (raw === '') return null
 +        var source = replyContextSource(currentRow, item)
 +        if (source === null) return null
-+        var text = replyTextOf(source)
-+        var spans = allNormSpans(text, raw)
-+        if (spans.length === 0) return null
-+        var span = spans[0]
-+        var starts = [0]
-+        for (var i = 0; i < text.length; i++) {
-+          if (text.charAt(i) === '\n') starts.push(i + 1)
-+        }
-+        function lineAt(pos) {
-+          var lo = 0
-+          var hi = starts.length - 1
-+          while (lo <= hi) {
-+            var mid = (lo + hi) >> 1
-+            if (starts[mid] <= pos) lo = mid + 1
-+            else hi = mid - 1
-+          }
-+          return Math.max(0, hi)
-+        }
-+        var first = lineAt(span.start)
-+        var last = lineAt(Math.max(span.start, span.end - 1))
-+        var from = Math.max(0, first - 2)
-+        var to = Math.min(starts.length - 1, last + 2)
-+        var lines = []
-+        for (var li = from; li <= to; li++) {
-+          var start = starts[li]
-+          var end = li + 1 < starts.length ? starts[li + 1] - 1 : text.length
-+          lines.push({
-+            text: text.slice(start, end),
-+            quoted: li >= first && li <= last,
-+          })
-+        }
-+        return { lines: lines, clippedBefore: from > 0, clippedAfter: to < starts.length - 1 }
++        return replyQuoteBlock(source, raw)
 +      }
 +
-+      function openReplyDetail(chip, num, item) {
-+        if (replyDetailChip === chip) { closeReplyDetail(); return }
-+        closeReplyDetail()
-+        clearTip(chip)
-+        var currentRow = assistantRowOf(chip)
-+        var context = replyContextLines(currentRow, item)
-+        var el = document.createElement('div')
-+        el.className = 'dsh-ann-tip dsh-ann-reply-detail'
-+        el.setAttribute('data-annotation-reply-detail', '')
-+        el.style.cssText = 'position:fixed;z-index:1165;box-sizing:border-box;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:12px 14px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);line-height:1.5;color:var(--dsw-alias-label-primary);'
++      function cloneReplyRenderedBlock(el, quoted) {
++        var row = document.createElement('div')
++        row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;padding:4px 8px;' + (quoted ? 'background:rgba(63,185,80,.14);' : '')
++        var marker = document.createElement('span')
++        marker.textContent = quoted ? '+' : ' '
++        marker.style.cssText = 'flex:none;width:1ch;font-family:var(--dsh-font-family-code,ui-monospace,monospace);color:' + (quoted ? '#3fb950' : 'var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary))') + ';'
++        var content = document.createElement('div')
++        content.style.cssText = 'min-width:0;flex:1;'
++        var clone = el.cloneNode(true)
++        clone.style.marginTop = '0'
++        clone.style.marginBottom = '0'
++        content.appendChild(clone)
++        row.appendChild(marker)
++        row.appendChild(content)
++        return row
++      }
 +
++      function replyEllipsis() {
++        var ellipsis = document.createElement('div')
++        ellipsis.style.cssText = 'padding:1px 8px;color:var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary));'
++        ellipsis.textContent = '⋯'
++        return ellipsis
++      }
++
++      function appendRenderedReplyContext(body, context) {
++        var box = document.createElement('div')
++        box.style.cssText = 'border-radius:8px;overflow:hidden;background:rgba(127,127,127,.06);'
++        if (context.markdownClass !== '') box.classList.add(context.markdownClass)
++        if (context.moreBefore) box.appendChild(replyEllipsis())
++        if (context.before !== null) box.appendChild(cloneReplyRenderedBlock(context.before, false))
++        box.appendChild(cloneReplyRenderedBlock(context.block, true))
++        if (context.after !== null) box.appendChild(cloneReplyRenderedBlock(context.after, false))
++        if (context.moreAfter) box.appendChild(replyEllipsis())
++        body.appendChild(box)
++      }
++
++      function buildReplyInlineSection(num, item, currentRow) {
++        var section = document.createElement('div')
++        section.setAttribute('data-annotation-reply-inline-section', '')
++        section.style.cssText = 'padding:4px 0;'
 +        var head = document.createElement('div')
-+        head.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;'
++        head.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;'
 +        var title = document.createElement('div')
 +        title.style.cssText = 'font-weight:600;margin-right:auto;'
 +        title.textContent = t('reply.headWithQuote', { n: num })
 +        head.appendChild(title)
-+
 +        var tabs = document.createElement('div')
 +        tabs.style.cssText = 'display:inline-flex;border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;overflow:hidden;'
 +        function makeTab(label) {
@@ -1680,19 +1707,11 @@ index c8e0c23..857ecfe 100644
 +        tabs.appendChild(sourceTab)
 +        tabs.appendChild(contextTab)
 +        head.appendChild(tabs)
-+
-+        var close = document.createElement('button')
-+        close.type = 'button'
-+        close.textContent = t('reply.close')
-+        close.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;padding:3px 10px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:inherit;cursor:pointer;'
-+        close.addEventListener('click', closeReplyDetail)
-+        head.appendChild(close)
-+        el.appendChild(head)
-+
++        section.appendChild(head)
 +        var body = document.createElement('div')
-+        el.appendChild(body)
-+
-+        function setTabActive(mode) {
++        section.appendChild(body)
++        var context = replyRenderedContext(currentRow, item)
++        function setActive(mode) {
 +          var activeBg = 'var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.16))'
 +          sourceTab.style.background = mode === 'source' ? activeBg : 'transparent'
 +          contextTab.style.background = mode === 'context' ? activeBg : 'transparent'
@@ -1703,12 +1722,6 @@ index c8e0c23..857ecfe 100644
 +          note.style.cssText = 'margin-top:8px;color:var(--dsw-alias-text-accent,#4c9aff);word-break:break-word;'
 +          note.textContent = t('reply.notePrefix') + item.note
 +          body.appendChild(note)
-+        }
-+        function ellipsisRow() {
-+          var dot = document.createElement('div')
-+          dot.style.cssText = 'padding:1px 8px;color:var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary));'
-+          dot.textContent = '⋯'
-+          return dot
 +        }
 +        function renderSource() {
 +          var quote = document.createElement('div')
@@ -1725,120 +1738,126 @@ index c8e0c23..857ecfe 100644
 +            body.appendChild(miss)
 +            return
 +          }
-+          var box = document.createElement('div')
-+          box.style.cssText = 'font-family:var(--dsh-font-family-code,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);font-size:inherit;line-height:1.5;border-radius:8px;overflow:hidden;background:rgba(127,127,127,.08);'
-+          if (context.clippedBefore) box.appendChild(ellipsisRow())
-+          for (var i = 0; i < context.lines.length; i++) {
-+            var line = context.lines[i]
-+            var row = document.createElement('div')
-+            row.style.cssText = 'display:flex;gap:8px;padding:2px 8px;' + (line.quoted ? 'background:rgba(63,185,80,.16);' : '')
-+            var marker = document.createElement('span')
-+            marker.textContent = line.quoted ? '+' : ' '
-+            marker.style.cssText = 'flex:none;width:1ch;color:' + (line.quoted ? '#3fb950' : 'var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary))') + ';'
-+            var txt = document.createElement('span')
-+            txt.style.cssText = 'white-space:pre-wrap;word-break:break-word;color:' + (line.quoted ? 'var(--dsw-alias-label-primary)' : 'var(--dsw-alias-label-tertiary)') + ';'
-+            txt.textContent = line.text === '' ? ' ' : line.text
-+            row.appendChild(marker)
-+            row.appendChild(txt)
-+            box.appendChild(row)
-+          }
-+          if (context.clippedAfter) box.appendChild(ellipsisRow())
-+          body.appendChild(box)
++          appendRenderedReplyContext(body, context)
 +          appendNote()
 +        }
 +        function render(mode) {
 +          body.textContent = ''
-+          setTabActive(mode)
++          setActive(mode)
 +          if (mode === 'context') renderContext()
 +          else renderSource()
 +        }
 +        sourceTab.addEventListener('click', function () { render('source') })
 +        contextTab.addEventListener('click', function () { render('context') })
 +        render('source')
-+        document.body.appendChild(el)
-+
-+        var content = bodyContentRect()
-+        var maxW = Math.max(200, window.innerWidth - 16)
-+        var width = content !== null
-+          ? Math.max(240, Math.min(content.width, maxW))
-+          : Math.max(240, Math.min(520, maxW))
-+        var left = content !== null
-+          ? Math.max(8, Math.min(content.left, window.innerWidth - width - 8))
-+          : Math.max(8, Math.min(chip.getBoundingClientRect().left, window.innerWidth - width - 8))
-+        el.style.width = width + 'px'
-+        el.style.left = left + 'px'
-+        var cr = chip.getBoundingClientRect()
-+        var h = el.offsetHeight || 0
-+        var top = cr.bottom + 8
-+        if (top + h > window.innerHeight - 8) top = Math.max(8, cr.top - h - 8)
-+        el.style.top = Math.round(top) + 'px'
-+        replyDetail = el
-+        replyDetailChip = chip
++        return section
 +      }
 +
-+      /** 构造「Annotation N」芯片（hover 显示该批注的原文与批注内容；点击展开）。
-        *  `item` 必定存在：调用方只在编号能对应到批注条目时才生成芯片。 */
++      function replyBlockOf(chip, row) {
++        var el = chip.parentElement
++        while (el !== null && el !== row) {
++          if (REPLY_BLOCK_TAGS[el.tagName] === 1) return el
++          el = el.parentElement
++        }
++        return row
++      }
++
++      function mountReplyInlineDetails(row, items) {
++        if (row.querySelector('[data-annotation-reply-inline]') !== null) return
++        var chips = row.querySelectorAll('[data-annotation-reply-chip]')
++        if (chips.length === 0) return
++        var groups = []
++        for (var i = 0; i < chips.length; i++) {
++          var chip = chips[i]
++          var num = parseInt(chip.getAttribute('data-annotation-num') || '', 10)
++          var item = items[num - 1]
++          if (item === undefined) continue
++          var target = replyBlockOf(chip, row)
++          var group = null
++          for (var g = 0; g < groups.length; g++) {
++            if (groups[g].target === target) { group = groups[g]; break }
++          }
++          if (group === null) {
++            group = { target: target, entries: [] }
++            groups.push(group)
++          }
++          group.entries.push({ num: num, item: item })
++        }
++        for (var gi = 0; gi < groups.length; gi++) {
++          var entryGroup = groups[gi]
++          var detail = document.createElement('div')
++          detail.setAttribute('data-annotation-reply-inline', '')
++          detail.style.cssText = 'margin:6px 0 14px;padding:8px 10px;border:1px solid var(--dsw-alias-border-inverted);border-left:2px solid var(--dsw-alias-text-accent,#4c9aff);border-radius:8px;background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);line-height:1.5;color:var(--dsw-alias-label-primary);'
++          for (var ei = 0; ei < entryGroup.entries.length; ei++) {
++            var entry = entryGroup.entries[ei]
++            var section = buildReplyInlineSection(entry.num, entry.item, row)
++            if (ei > 0) section.style.borderTop = '1px solid var(--dsw-alias-border-strong, #444)'
++            detail.appendChild(section)
++          }
++          if (entryGroup.target === row) row.appendChild(detail)
++          else entryGroup.target.insertAdjacentElement('afterend', detail)
++        }
++      }
++
++      /** 构造「Annotation N」芯片；原文/相邻行由所在块后的内联详情直接展开。 */
        function makeReplyChip(num, item) {
          var chip = document.createElement('span')
          chip.setAttribute('data-annotation-reply-chip', '')
 -        chip.style.cssText = 'display:inline-flex;align-items:center;height:18px;padding:0 6px;margin:0 2px;border-radius:9px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));color:var(--dsw-alias-text-accent,#4c9aff);font-family:var(--dsw-font-family,system-ui);font-size:11px;font-weight:600;cursor:default;vertical-align:middle;'
-+        chip.style.cssText = 'display:inline-flex;align-items:center;padding:0 6px;margin:0 2px;border-radius:9px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));color:var(--dsw-alias-text-accent,#4c9aff);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);font-weight:600;line-height:1.4;cursor:pointer;vertical-align:middle;'
++        chip.setAttribute('data-annotation-num', String(num))
++        chip.style.cssText = 'display:inline-flex;align-items:center;padding:0 6px;margin:0 2px;border-radius:9px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));color:var(--dsw-alias-text-accent,#4c9aff);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);font-weight:600;line-height:1.4;cursor:default;vertical-align:middle;'
          chip.textContent = 'Annotation ' + num
-         var grace = null
-         function hide() {
-@@ -2656,24 +4017,29 @@ window.__ModuleLoader__.load({
-           if (grace !== null) { clearTimeout(grace); grace = null }
-         }
-         chip.addEventListener('mouseenter', function () {
-+          if (replyDetailChip === chip) return
-           tipActiveHide = { keep: keep, hide: hide }
-           var el = document.createElement('div')
-           el.className = 'dsh-ann-tip'
+-        var grace = null
+-        function hide() {
+-          if (grace !== null) clearTimeout(grace)
+-          grace = setTimeout(function () {
+-            grace = null
+-            if (shouldKeepTipOpen(chip)) return
+-            releaseActiveTip()
+-            clearTip(chip)
+-          }, 250)
+-        }
+-        function keep() {
+-          if (grace !== null) { clearTimeout(grace); grace = null }
+-        }
+-        chip.addEventListener('mouseenter', function () {
+-          tipActiveHide = { keep: keep, hide: hide }
+-          var el = document.createElement('div')
+-          el.className = 'dsh-ann-tip'
 -          el.style.cssText = 'position:fixed;z-index:1160;width:320px;max-width:calc(100vw - 16px);padding:10px 12px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:12px;color:var(--dsw-alias-label-primary);'
-+          el.style.cssText = 'position:fixed;z-index:1160;width:320px;max-width:calc(100vw - 16px);padding:10px 12px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);line-height:1.5;color:var(--dsw-alias-label-primary);'
-           var head = document.createElement('div')
-           head.style.cssText = 'font-weight:600;margin-bottom:6px;'
-           head.textContent = t('reply.headWithQuote', { n: num })
-           el.appendChild(head)
-           var quote = document.createElement('div')
+-          var head = document.createElement('div')
+-          head.style.cssText = 'font-weight:600;margin-bottom:6px;'
+-          head.textContent = t('reply.headWithQuote', { n: num })
+-          el.appendChild(head)
+-          var quote = document.createElement('div')
 -          quote.style.cssText = 'font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary);word-break:break-word;padding:6px 8px;border-radius:8px;background:rgba(127,127,127,.12);'
-+          quote.style.cssText = 'font-size:var(--dsh-content-font-size,14px);line-height:1.5;color:var(--dsw-alias-label-secondary);word-break:break-word;padding:6px 8px;border-radius:8px;background:rgba(127,127,127,.12);'
-           quote.textContent = truncate(item.text, 140)
-           el.appendChild(quote)
-           if (typeof item.note === 'string' && item.note !== '') {
-             var note = document.createElement('div')
+-          quote.textContent = truncate(item.text, 140)
+-          el.appendChild(quote)
+-          if (typeof item.note === 'string' && item.note !== '') {
+-            var note = document.createElement('div')
 -            note.style.cssText = 'font-size:11px;color:var(--dsw-alias-text-accent,#4c9aff);margin-top:6px;word-break:break-word;'
-+            note.style.cssText = 'font-size:var(--dsh-content-font-size,14px);color:var(--dsw-alias-text-accent,#4c9aff);margin-top:6px;word-break:break-word;'
-             note.textContent = t('reply.notePrefix') + truncate(item.note, 80)
-             el.appendChild(note)
-           }
-+          var hint = document.createElement('div')
-+          hint.style.cssText = 'font-size:var(--dsh-content-font-size,14px);color:var(--dsw-alias-label-tertiary);margin-top:6px;'
-+          hint.textContent = t('reply.expandHint')
-+          el.appendChild(hint)
-           presentTip(chip, el)
-           var r2 = chip.getBoundingClientRect()
-           var w2 = 320
-@@ -2685,6 +4051,11 @@ window.__ModuleLoader__.load({
-           el.style.top = Math.max(8, top) + 'px'
-           el.style.width = w2 + 'px'
-         })
-+        chip.addEventListener('click', function (ev) {
-+          ev.preventDefault()
-+          ev.stopPropagation()
-+          openReplyDetail(chip, num, item)
-+        })
-         chip.addEventListener('mouseleave', hide)
+-            note.textContent = t('reply.notePrefix') + truncate(item.note, 80)
+-            el.appendChild(note)
+-          }
+-          presentTip(chip, el)
+-          var r2 = chip.getBoundingClientRect()
+-          var w2 = 320
+-          var h2 = el.offsetHeight || 100
+-          var left = Math.max(8, Math.min(r2.left, window.innerWidth - w2 - 8))
+-          var top = r2.bottom + 6
+-          if (top + h2 > window.innerHeight - 8) top = r2.top - h2 - 6
+-          el.style.left = left + 'px'
+-          el.style.top = Math.max(8, top) + 'px'
+-          el.style.width = w2 + 'px'
+-        })
+-        chip.addEventListener('mouseleave', hide)
          return chip
        }
-@@ -2831,9 +4202,21 @@ window.__ModuleLoader__.load({
+ 
+@@ -2831,9 +4166,17 @@ window.__ModuleLoader__.load({
  
        // ---------- 清理 ----------
        return function () {
-+        closeReplyDetail()
-+        document.removeEventListener('pointerdown', onReplyDetailPointerDown, true)
-+        document.removeEventListener('keydown', onReplyDetailKeyDown, true)
-+        window.removeEventListener('scroll', onReplyDetailScroll, true)
 +        cancelVoice()
          clearSettle()
          document.removeEventListener('selectionchange', onSelection)
