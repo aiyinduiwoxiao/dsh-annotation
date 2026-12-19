@@ -13,6 +13,9 @@
 <p align="center">
   <img src="https://badgen.net/badge/license/MIT/blue" alt="license">
 </p>
+
+> **状态：实验性原型，尚未打磨，准备向上游反馈。** 本 fork 主要用于验证批注交互想法；批注模式与回复组织、快速补全、回复内联展开、上下文抓取等新功能仍在原型阶段，接口、默认值、界面布局和提示词都可能继续调整，尚未经过完整验证，不建议当作稳定版本依赖。后续会把通用、可接受的改动整理成 issue / PR，向原仓库 [omdsh-dev/dsh-annotation](https://github.com/omdsh-dev/dsh-annotation) 反馈；反馈草稿见 [docs/upstream](./docs/upstream/README.md)。
+
 > **关于例图**：下面 4 张图沿用上游 README，展示基础批注流程和旧版交互；本 fork 默认开启「选中即批注」「打开即语音」，气泡标签也改为原文末尾带 `|`。当前界面与行为请以下方「本地 fork」说明和能力表为准。
 
 <img width="2940" height="1770" alt="上游原版示例图 1" src="https://github.com/user-attachments/assets/c3186efc-44d3-4e7f-9523-1902d9d037e9" />

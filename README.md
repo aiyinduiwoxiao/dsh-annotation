@@ -13,6 +13,9 @@
 <p align="center">
   <img src="https://badgen.net/badge/license/MIT/blue" alt="license">
 </p>
+
+> **Status: experimental prototype — not polished yet, with upstream feedback planned.** This fork mainly explores annotation interaction ideas. New features such as annotation modes and reply organization, quick insert, inline reply expansion, and context capture are still prototypes; interfaces, defaults, layout, and prompt wording may keep changing and have not been fully validated. Do not rely on it as a stable dependency. The generally useful changes will later be distilled into an issue / PR to the original repository [omdsh-dev/dsh-annotation](https://github.com/omdsh-dev/dsh-annotation); feedback drafts live in [docs/upstream](./docs/upstream/README.md).
+
 > **About the images**: The four images below are from the upstream README and show the basic annotation flow with the older interaction. This fork enables "annotate on select" and "voice on open" by default, and renders the bubble source chip with a trailing `|`. For current behavior, see the local fork notes and feature table below.
 
 <img width="2940" height="1770" alt="Upstream original example 1" src="https://github.com/user-attachments/assets/c3186efc-44d3-4e7f-9523-1902d9d037e9" />
