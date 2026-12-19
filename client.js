@@ -2625,8 +2625,10 @@ window.__ModuleLoader__.load({
           }
           refreshModeButtons()
           attachModeWheel(modeRow, function (dir) {
+            var nextMode = stepModeKey(ui.modeDraft, dir)
+            if (nextMode === ui.modeDraft) return
             ui.interacted = true
-            applyEditorModeKey(cycleModeKey(ui.modeDraft, dir))
+            applyEditorModeKey(nextMode)
           })
           card.appendChild(modeRow)
           var ta = document.createElement('textarea')
@@ -3618,11 +3620,14 @@ window.__ModuleLoader__.load({
         return best
       }
 
-      function cycleModeKey(current, dir) {
+      // 按显示顺序单向移动；到顶/到底停住，不首尾循环。
+      function stepModeKey(current, dir) {
         var order = ['ask', 'yes', 'ok']
         var idx = order.indexOf(current)
         if (idx < 0) idx = 0
-        return order[(idx + (dir > 0 ? 1 : -1) + order.length) % order.length]
+        var next = idx + (dir > 0 ? 1 : -1)
+        if (next < 0 || next >= order.length) return current
+        return order[next]
       }
 
       // 快速补全只保留这三个单字；点击依次插入，供用户自行组合（如 何用、何知）。
@@ -3699,7 +3704,9 @@ window.__ModuleLoader__.load({
         })(modeRailKeys[mri])
       }
       attachModeWheel(modeRail, function (dir) {
-        applyGlobalModeKey(cycleModeKey(settings.defaultMode, dir))
+        var nextMode = stepModeKey(settings.defaultMode, dir)
+        if (nextMode === settings.defaultMode) return
+        applyGlobalModeKey(nextMode)
       })
       document.body.appendChild(modeRail)
 

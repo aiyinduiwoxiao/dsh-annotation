@@ -1,5 +1,5 @@
 diff --git a/client.js b/client.js
-index c8e0c23..77ea2ea 100644
+index c8e0c23..33bf3e6 100644
 --- a/client.js
 +++ b/client.js
 @@ -25,6 +25,16 @@
@@ -1275,7 +1275,7 @@ index c8e0c23..77ea2ea 100644
            ui.el = card
            var head = document.createElement('div')
            head.className = 'dsh-ann-card-head'
-@@ -1513,25 +2562,206 @@ window.__ModuleLoader__.load({
+@@ -1513,25 +2562,208 @@ window.__ModuleLoader__.load({
              headMain.appendChild(del)
            }
            head.appendChild(headMain)
@@ -1343,8 +1343,10 @@ index c8e0c23..77ea2ea 100644
 +          }
 +          refreshModeButtons()
 +          attachModeWheel(modeRow, function (dir) {
++            var nextMode = stepModeKey(ui.modeDraft, dir)
++            if (nextMode === ui.modeDraft) return
 +            ui.interacted = true
-+            applyEditorModeKey(cycleModeKey(ui.modeDraft, dir))
++            applyEditorModeKey(nextMode)
 +          })
 +          card.appendChild(modeRow)
            var ta = document.createElement('textarea')
@@ -1484,7 +1486,7 @@ index c8e0c23..77ea2ea 100644
            var save = document.createElement('button')
            save.type = 'button'
            save.className = 'dsh-ann-action'
-@@ -1540,6 +2770,77 @@ window.__ModuleLoader__.load({
+@@ -1540,6 +2772,77 @@ window.__ModuleLoader__.load({
            save.addEventListener('click', saveAnnotation)
            row.appendChild(save)
            card.appendChild(row)
@@ -1562,7 +1564,7 @@ index c8e0c23..77ea2ea 100644
            if (ui.error !== null) {
              var err = document.createElement('div')
              err.className = 'dsh-ann-error'
-@@ -1547,8 +2848,14 @@ window.__ModuleLoader__.load({
+@@ -1547,8 +2850,14 @@ window.__ModuleLoader__.load({
              card.appendChild(err)
            }
            host.appendChild(card)
@@ -1579,7 +1581,7 @@ index c8e0c23..77ea2ea 100644
            requestAnimationFrame(function () {
              if (card.isConnected) positionEditor(card, ui.pos.left, ui.pos.top)
            })
-@@ -1608,13 +2915,14 @@ window.__ModuleLoader__.load({
+@@ -1608,13 +2917,14 @@ window.__ModuleLoader__.load({
        /** 按 CSS Modules local 名取宿主元素的可见矩形：类名形如 `wSkVaW_header`
         *  （哈希前缀随版本变），故认「以 _<local> 收尾的 class token」，
         *  headerActions / composerSeatInner 这类同前缀兄弟名不会被误认。 */
@@ -1595,7 +1597,7 @@ index c8e0c23..77ea2ea 100644
            var r = found[i].getBoundingClientRect()
            if (r.width <= 0 || r.height <= 0) continue
            if (r.bottom <= 0 || r.top >= window.innerHeight) continue
-@@ -1655,7 +2963,10 @@ window.__ModuleLoader__.load({
+@@ -1655,7 +2965,10 @@ window.__ModuleLoader__.load({
         *  侧边栏自己的头——故逐个矩形与会话列求交，完全在列外的直接丢弃。 */
        function hostHeaderRects() {
          var col = conversationColumnRange()
@@ -1607,7 +1609,7 @@ index c8e0c23..77ea2ea 100644
          if (col === null) return []
          var out = []
          for (var i = 0; i < rects.length; i++) {
-@@ -1860,23 +3171,41 @@ window.__ModuleLoader__.load({
+@@ -1860,23 +3173,41 @@ window.__ModuleLoader__.load({
          return anchor
        }
  
@@ -1650,7 +1652,7 @@ index c8e0c23..77ea2ea 100644
          ui.pendingAnchor = null
          var range = locateQuote(q.text, q)
          var rect = range !== null ? range.getBoundingClientRect() : null
-@@ -1887,18 +3216,35 @@ window.__ModuleLoader__.load({
+@@ -1887,18 +3218,35 @@ window.__ModuleLoader__.load({
        }
  
        /** 组装批注块；只有附带正文时才添加「提问：」分隔标记。 */
@@ -1688,7 +1690,7 @@ index c8e0c23..77ea2ea 100644
            + (hasQuestion ? '\n\n' + t('block.marker') : '')
        }
  
-@@ -1990,7 +3336,12 @@ window.__ModuleLoader__.load({
+@@ -1990,7 +3338,12 @@ window.__ModuleLoader__.load({
          })
        }
  
@@ -1702,7 +1704,7 @@ index c8e0c23..77ea2ea 100644
          var text = ui.quote
          if (text === '') { ui.error = t('error.noSelection'); render(); return }
          var note = ui.noteDraft.trim()
-@@ -1999,6 +3350,7 @@ window.__ModuleLoader__.load({
+@@ -1999,6 +3352,7 @@ window.__ModuleLoader__.load({
            for (var ei = 0; ei < ui.quotes.length; ei++) {
              if (ui.quotes[ei].id === ui.editingId) {
                ui.quotes[ei].note = note
@@ -1710,7 +1712,7 @@ index c8e0c23..77ea2ea 100644
                ui.editingId = null
                ui.pendingAnchor = null
                ui.noteDraft = ''
-@@ -2007,7 +3359,8 @@ window.__ModuleLoader__.load({
+@@ -2007,7 +3361,8 @@ window.__ModuleLoader__.load({
                closeToolbar()
                updateChip()
                renderMarkers()
@@ -1720,7 +1722,7 @@ index c8e0c23..77ea2ea 100644
                return
              }
            }
-@@ -2015,10 +3368,12 @@ window.__ModuleLoader__.load({
+@@ -2015,10 +3370,12 @@ window.__ModuleLoader__.load({
          }
          if (!ui.quotes.some(function (q) { return q.text === text && (q.sourceUrl || '') === (ui.pendingAnchor && ui.pendingAnchor.sourceUrl || '') })) {
            var a = ui.pendingAnchor || { range: null, seqKey: '', rowHead: '', textOffset: -1, ctxBefore: '', ctxAfter: '' }
@@ -1733,7 +1735,7 @@ index c8e0c23..77ea2ea 100644
              range: a.range,
              ...(a.sourceUrl ? { sourceUrl: a.sourceUrl, sourcePath: a.sourcePath } : {}),
              seqKey: a.seqKey,
-@@ -2026,6 +3381,7 @@ window.__ModuleLoader__.load({
+@@ -2026,6 +3383,7 @@ window.__ModuleLoader__.load({
              textOffset: a.textOffset,
              ctxBefore: a.ctxBefore,
              ctxAfter: a.ctxAfter,
@@ -1741,7 +1743,7 @@ index c8e0c23..77ea2ea 100644
            })
          }
          writeCurrentPendingQuotes()
-@@ -2035,7 +3391,8 @@ window.__ModuleLoader__.load({
+@@ -2035,7 +3393,8 @@ window.__ModuleLoader__.load({
          closeToolbar()
          updateChip()
          renderMarkers()
@@ -1751,7 +1753,7 @@ index c8e0c23..77ea2ea 100644
        }
  
        function removeQuote(id) {
-@@ -2050,8 +3407,16 @@ window.__ModuleLoader__.load({
+@@ -2050,8 +3409,16 @@ window.__ModuleLoader__.load({
  
        function closeToolbar() {
          if (ui.mode === 'closed') return
@@ -1768,7 +1770,7 @@ index c8e0c23..77ea2ea 100644
          ui.error = null
          ui.busy = false
          ui.lastKey = ''
-@@ -2072,12 +3437,22 @@ window.__ModuleLoader__.load({
+@@ -2072,12 +3439,22 @@ window.__ModuleLoader__.load({
        // 正在观看的面板——宿主 layout mutation 会高频触发 updateChip，面板刚显示
        // 就被抹掉（表现为「芯片显示内容后直接消失」）。
        var tipOwner = null
@@ -1791,7 +1793,7 @@ index c8e0c23..77ea2ea 100644
          tipLayer.textContent = ''
          tipLayer.appendChild(el)
          tipOwner = owner
-@@ -2117,6 +3492,7 @@ window.__ModuleLoader__.load({
+@@ -2117,6 +3494,7 @@ window.__ModuleLoader__.load({
  
        function updateChip() {
          if (ui.quotes.length === 0) {
@@ -1799,7 +1801,7 @@ index c8e0c23..77ea2ea 100644
            chipLayer.style.display = 'none'
            clearTip(chipLayer)
            return
-@@ -2229,11 +3605,149 @@ window.__ModuleLoader__.load({
+@@ -2229,11 +3607,154 @@ window.__ModuleLoader__.load({
        })
        chipLayer.addEventListener('mouseleave', function () { scheduleHide(chipLayer) })
  
@@ -1816,11 +1818,14 @@ index c8e0c23..77ea2ea 100644
 +        return best
 +      }
 +
-+      function cycleModeKey(current, dir) {
++      // 按显示顺序单向移动；到顶/到底停住，不首尾循环。
++      function stepModeKey(current, dir) {
 +        var order = ['ask', 'yes', 'ok']
 +        var idx = order.indexOf(current)
 +        if (idx < 0) idx = 0
-+        return order[(idx + (dir > 0 ? 1 : -1) + order.length) % order.length]
++        var next = idx + (dir > 0 ? 1 : -1)
++        if (next < 0 || next >= order.length) return current
++        return order[next]
 +      }
 +
 +      // 快速补全只保留这三个单字；点击依次插入，供用户自行组合（如 何用、何知）。
@@ -1897,7 +1902,9 @@ index c8e0c23..77ea2ea 100644
 +        })(modeRailKeys[mri])
 +      }
 +      attachModeWheel(modeRail, function (dir) {
-+        applyGlobalModeKey(cycleModeKey(settings.defaultMode, dir))
++        var nextMode = stepModeKey(settings.defaultMode, dir)
++        if (nextMode === settings.defaultMode) return
++        applyGlobalModeKey(nextMode)
 +      })
 +      document.body.appendChild(modeRail)
 +
@@ -1950,7 +1957,7 @@ index c8e0c23..77ea2ea 100644
          var head = document.createElement('div')
          head.style.cssText = 'font-weight:600;margin-bottom:6px;'
          head.textContent = t('tip.title', { n: ui.quotes.length })
-@@ -2243,23 +3757,23 @@ window.__ModuleLoader__.load({
+@@ -2243,23 +3764,23 @@ window.__ModuleLoader__.load({
            var item = document.createElement('div')
            item.style.cssText = 'padding:6px 0;border-top:1px solid var(--dsw-alias-border-strong,#444);'
            var num = document.createElement('span')
@@ -1978,7 +1985,7 @@ index c8e0c23..77ea2ea 100644
            ;(function (qid) {
              del.addEventListener('click', function (ev) {
                ev.stopPropagation()
-@@ -2269,37 +3783,48 @@ window.__ModuleLoader__.load({
+@@ -2269,37 +3790,48 @@ window.__ModuleLoader__.load({
            item.appendChild(del)
            el.appendChild(item)
          }
@@ -2049,7 +2056,7 @@ index c8e0c23..77ea2ea 100644
        }
  
        // ---------- 发送完成监听（草稿从有内容变空 → 清空批注集） ----------
-@@ -2324,7 +3849,15 @@ window.__ModuleLoader__.load({
+@@ -2324,7 +3856,15 @@ window.__ModuleLoader__.load({
              // 同时在刚发出的用户消息气泡上贴「N 条批注」标签。
              if (wasHad && d === '' && annotationAttached) {
                var sentItems = ui.quotes.map(function (q) {
@@ -2066,7 +2073,7 @@ index c8e0c23..77ea2ea 100644
                })
                ui.quotes = []
                annotationAttached = false
-@@ -2381,8 +3914,10 @@ window.__ModuleLoader__.load({
+@@ -2381,8 +3921,10 @@ window.__ModuleLoader__.load({
            // 纯批注用完整首尾文案识别，避免原文中的「提问：」被误当成正文分隔符。
            // 语言列表取自词典本身：多一种语言（ru）就自动多一条识别路径。
            var annotationOnly = Object.keys(STR).some(function (lang) {
@@ -2078,7 +2085,7 @@ index c8e0c23..77ea2ea 100644
            })
            if (annotationOnly) {
              nodes.forEach(function (node) { node.nodeValue = '' })
-@@ -2450,7 +3985,13 @@ window.__ModuleLoader__.load({
+@@ -2450,7 +3992,13 @@ window.__ModuleLoader__.load({
              var note = ''
              var nm = /\n\s*(?:批注：|Note:|Примечание:)\s*([\s\S]*)$/.exec(item)
              if (nm !== null) { note = nm[1].trim(); item = item.slice(0, nm.index) }
@@ -2093,7 +2100,7 @@ index c8e0c23..77ea2ea 100644
            }
            return out
          } catch (_) { return [] }
-@@ -2569,6 +4110,9 @@ window.__ModuleLoader__.load({
+@@ -2569,6 +4117,9 @@ window.__ModuleLoader__.load({
          for (var i = 0; i < rows.length; i++) {
            var el = rows[i]
            if (!isAssistantRow(el) && !isFocusAssistantRow(el)) continue
@@ -2103,7 +2110,7 @@ index c8e0c23..77ea2ea 100644
            // 新版 data-streaming 标记在 AssistantMarkdown 内部元素上（行元素
            // 本身没有）——必须查行内，否则流式输出途中就把「Annotation N：」
            // 替换成芯片，与 React 正在更新的文本节点冲突，整条回复可能渲染
-@@ -2585,6 +4129,19 @@ window.__ModuleLoader__.load({
+@@ -2585,6 +4136,19 @@ window.__ModuleLoader__.load({
        }
  
        /** 在行内所有文本节点中找「Annotation N：」（不区分大小写），替换为芯片。 */
@@ -2123,7 +2130,7 @@ index c8e0c23..77ea2ea 100644
        function decorateAnnotationLabels(row, items) {
          var re = /Annotation[\s\u200b\u200c\u200d\u00ad]*(\d+)[\s\u200b\u200c\u200d\u00ad]*[:：]?/gi
          // 先快照所有文本节点，再逐个处理：遍历中途修改树会让 TreeWalker
-@@ -2598,6 +4155,9 @@ window.__ModuleLoader__.load({
+@@ -2598,6 +4162,9 @@ window.__ModuleLoader__.load({
          for (var i = 0; i < nodes.length; i++) {
            n = nodes[i]
            if (n.parentNode === null) continue
@@ -2133,7 +2140,7 @@ index c8e0c23..77ea2ea 100644
            var v = n.nodeValue || ''
            re.lastIndex = 0
            if (!re.test(v)) continue
-@@ -2631,61 +4191,581 @@ window.__ModuleLoader__.load({
+@@ -2631,61 +4198,581 @@ window.__ModuleLoader__.load({
          // 匹配不到完整「Annotation N：」时静默：正文里出现 annotation 这个词
          // （模型自己的措辞、英文注解说明等）本来就不该产生任何日志。
          if (done > 0) {
@@ -2762,7 +2769,7 @@ index c8e0c23..77ea2ea 100644
          return chip
        }
  
-@@ -2764,6 +4844,7 @@ window.__ModuleLoader__.load({
+@@ -2764,6 +4851,7 @@ window.__ModuleLoader__.load({
          setLang(next)
          if (ui.mode !== 'closed') render()
          updateChip()
@@ -2770,7 +2777,7 @@ index c8e0c23..77ea2ea 100644
          // 打开的悬浮面板按新语言关闭（下次 hover 以新语言重建）。
          clearTip()
          var tags = document.querySelectorAll('[data-annotation-bubble-tag]')
-@@ -2828,12 +4909,21 @@ window.__ModuleLoader__.load({
+@@ -2828,12 +4916,21 @@ window.__ModuleLoader__.load({
        watchInputDraft()
        kickDecorate()
        updateChip()
@@ -2792,7 +2799,7 @@ index c8e0c23..77ea2ea 100644
          document.removeEventListener('keydown', onKeyDown, true)
          document.removeEventListener('pointermove', onTipPointerMove, true)
          document.removeEventListener('pointerdown', onSendPointerDown, true)
-@@ -2855,6 +4945,7 @@ window.__ModuleLoader__.load({
+@@ -2855,6 +4952,7 @@ window.__ModuleLoader__.load({
          if (composerObserver !== null) composerObserver.disconnect()
          chipLayer.remove()
          tipLayer.remove()

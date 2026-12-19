@@ -58,7 +58,9 @@ Select any text in an assistant reply to annotate it (the annotation body may be
 >
 > 6. **Quick insert reduced to single characters with drag-combining** (1.4.11-fork.17, 2026-12-19): the word-list dropdown is removed; only 何, 用, and 知 remain. Click inserts one character; press one character, drag onto others, and release to insert the joined string at once (e.g. 何用, 何知). More characters and layout will be tuned later.
 >
-> 7. **Mode order** (1.4.11-fork.18, 2026-12-19): Yes and OK are not merged — Yes confirms the AI's understanding, OK adopts an AI option/proposal; the global rail and per-annotation buttons now run Ask → Yes → OK, and the wheel cycles in the same order.
+> 7. **Mode order** (1.4.11-fork.18, 2026-12-19): Yes and OK are not merged — Yes confirms the AI's understanding, OK adopts an AI option/proposal; the global rail and per-annotation buttons now run Ask → Yes → OK, and the wheel moves in the same order.
+>
+> 8. **Mode wheel stops at the ends** (1.4.11-fork.19, 2026-12-19): wheel switching no longer wraps; it stops at Ask or OK, so with only three keys an extra notch does not make positioning harder.
 
 Form: official **bundle plugin** (`dsh.bundle` + a `dsh.client` declaration in package.json, injected into the browser via client-modules; the Node half is an empty implementation). **Zero core changes** — no DSH files are touched; `cordis.patch.yml` only inserts its own id once.
 
@@ -76,7 +78,7 @@ Sidebar file annotations (DSH 0.1.6-alpha.1): select plain text, Markdown, or co
 | Cross-turn collection | Any number of annotations accumulate across messages/turns, numbered from 1 |
 | "Annotations ×N" chip | Small chip beside the input box; hover shows every annotation, deletable individually |
 | Enter sends with your message | Annotation block + the question in the input box are sent to the model together (the model receives the full content) |
-| Annotation modes | Mark each annotation Ask / Yes / OK (Yes comes before OK); a global default-mode rail sits left of the message column, overridable per annotation; the block carries `[ask]/[ok]/[yes]` tags; mode controls follow the body font size and switch modes on wheel while hovered |
+| Annotation modes | Mark each annotation Ask / Yes / OK (Yes comes before OK); a global default-mode rail sits left of the message column, overridable per annotation; the block carries `[ask]/[ok]/[yes]` tags; mode controls follow the body font size and switch modes on wheel while hovered (stops at the ends, no wrap) |
 | Quick insert | Only the single characters 何/用/知 remain in the annotation box; click inserts one, while pressing and dragging across characters inserts the joined string at once |
 | Reply organization | Settings choose Auto / One by one / Overall; Auto uses overall when there are more than five annotations or any OK/Yes, otherwise one by one |
 | Hidden in your bubble | The annotation block is removed from your bubble's DOM the moment you send (before the browser paints), leaving an `annotated passage\|` chip before the question (hover for all items and the count); historical messages self-heal after a refresh |
@@ -182,6 +184,7 @@ npm run check   # build + syntax checks + tests
 
 | Version | Highlights |
 |---|---|
+| v1.4.11-fork.19 | Mode wheel switching stops at the ends instead of wrapping |
 | v1.4.11-fork.18 | Yes and OK stay separate; mode order becomes Ask → Yes → OK across the rail, annotation box, and wheel |
 | v1.4.11-fork.17 | Quick insert drops the word dropdown and keeps only 何/用/知; press and drag across characters to insert the joined string at once |
 | v1.4.11-fork.16 | Skip Annotation decoration in DSH reasoning/process rows; Jump to source prefers anchors and centers in one click; mode controls match body font size and switch on wheel; add Quick insert with scrollable word columns in the annotation box |
