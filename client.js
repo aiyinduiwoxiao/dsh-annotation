@@ -1138,6 +1138,8 @@ window.__ModuleLoader__.load({
             textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
             ctxBefore: typeof q.ctxBefore === 'string' ? q.ctxBefore : '',
             ctxAfter: typeof q.ctxAfter === 'string' ? q.ctxAfter : '',
+            context: (q.context !== null && typeof q.context === 'object'
+              && typeof q.context.block === 'string') ? q.context : null,
           }
         })
       } catch (_) {
@@ -1157,6 +1159,7 @@ window.__ModuleLoader__.load({
           textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
           ctxBefore: q.ctxBefore || '',
           ctxAfter: q.ctxAfter || '',
+          context: q.context || null,
         }
       }))
     }
@@ -3091,6 +3094,7 @@ window.__ModuleLoader__.load({
         }
         if (!ui.quotes.some(function (q) { return q.text === text && (q.sourceUrl || '') === (ui.pendingAnchor && ui.pendingAnchor.sourceUrl || '') })) {
           var a = ui.pendingAnchor || { range: null, seqKey: '', rowHead: '', textOffset: -1, ctxBefore: '', ctxAfter: '' }
+          var capturedContext = captureReplyContextForQuote(a.range, text, a)
           ui.quotes.push({
             id: 'q-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
             text: text,
@@ -3102,6 +3106,7 @@ window.__ModuleLoader__.load({
             textOffset: a.textOffset,
             ctxBefore: a.ctxBefore,
             ctxAfter: a.ctxAfter,
+            context: capturedContext,
           })
         }
         writeCurrentPendingQuotes()
@@ -3449,6 +3454,7 @@ window.__ModuleLoader__.load({
                   seqKey: q.seqKey || '', rowHead: q.rowHead || '',
                   textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
                   ctxBefore: q.ctxBefore || '', ctxAfter: q.ctxAfter || '',
+                  context: q.context || null,
                   ...(q.sourceUrl ? { sourceUrl: q.sourceUrl, sourcePath: q.sourcePath } : {}),
                 }
               })
@@ -3750,6 +3756,17 @@ window.__ModuleLoader__.load({
       }
 
       /** 在行内所有文本节点中找「Annotation N：」（不区分大小写），替换为芯片。 */
+      function isReasoningTextNode(node, row) {
+        var el = node !== null ? node.parentElement : null
+        while (el !== null && el !== row) {
+          if (el.hasAttribute('data-turn-process-inline')) return true
+          var cls = el.getAttribute('class') || ''
+          if (/(?:^|\s)[^\s]*_reasoning(?=\s|$)/.test(cls)) return true
+          el = el.parentElement
+        }
+        return false
+      }
+
       function decorateAnnotationLabels(row, items) {
         var re = /Annotation[\s\u200b\u200c\u200d\u00ad]*(\d+)[\s\u200b\u200c\u200d\u00ad]*[:：]?/gi
         // 先快照所有文本节点，再逐个处理：遍历中途修改树会让 TreeWalker
@@ -3763,6 +3780,9 @@ window.__ModuleLoader__.load({
         for (var i = 0; i < nodes.length; i++) {
           n = nodes[i]
           if (n.parentNode === null) continue
+          // 思考/推理块里也会出现「Annotation 1/2」这样的引用；不能把它们
+          // 当成真正的回复批注芯片，否则会在回答开头堆叠出一串详情。
+          if (isReasoningTextNode(n, row)) continue
           var v = n.nodeValue || ''
           re.lastIndex = 0
           if (!re.test(v)) continue
@@ -3866,13 +3886,38 @@ window.__ModuleLoader__.load({
         return ''
       }
 
-      function replyQuoteBlock(source, raw) {
-        var full = source.textContent || ''
-        var spans = allNormSpans(full, raw)
-        if (spans.length === 0) return null
-        var range = rangeFromOffset(source, spans[0].start, spans[0].end - spans[0].start)
-        if (range === null) return null
-        var block = replyNearestBlock(range.startContainer, source)
+      function replySanitizedClone(el) {
+        var clone = el.cloneNode(true)
+        var bad = clone.querySelectorAll ? clone.querySelectorAll('script,style,iframe,object,embed') : []
+        var list = []
+        for (var b = 0; b < bad.length; b++) list.push(bad[b])
+        for (var bi = 0; bi < list.length; bi++) list[bi].remove()
+        var all = [clone]
+        var descendants = clone.querySelectorAll ? clone.querySelectorAll('*') : []
+        for (var d = 0; d < descendants.length; d++) all.push(descendants[d])
+        for (var a = 0; a < all.length; a++) {
+          var attrs = all[a].attributes
+          if (attrs === undefined) continue
+          for (var j = attrs.length - 1; j >= 0; j--) {
+            var name = attrs[j].name
+            if (name.slice(0, 2).toLowerCase() === 'on') {
+              all[a].removeAttribute(name)
+            } else if ((name === 'href' || name === 'src') && /^\s*javascript:/i.test(attrs[j].value)) {
+              all[a].removeAttribute(name)
+            }
+          }
+        }
+        return clone
+      }
+
+      function replyOuterHtml(el) {
+        if (el === null) return ''
+        return replySanitizedClone(el).outerHTML
+      }
+
+      function replyContextSnapshotFromRange(range, root) {
+        if (range === null || root === null || range.startContainer === undefined) return null
+        var block = replyNearestBlock(range.startContainer, root)
         if (block === null) return null
         var parent = block.parentElement
         var siblings = []
@@ -3884,24 +3929,52 @@ window.__ModuleLoader__.load({
         }
         var idx = siblings.indexOf(block)
         return {
-          block: block,
-          before: idx > 0 ? siblings[idx - 1] : null,
-          after: idx >= 0 && idx + 1 < siblings.length ? siblings[idx + 1] : null,
+          markdownClass: replyMarkdownClass(block, root),
+          before: idx > 0 ? replyOuterHtml(siblings[idx - 1]) : '',
+          block: replyOuterHtml(block),
+          after: idx >= 0 && idx + 1 < siblings.length ? replyOuterHtml(siblings[idx + 1]) : '',
           moreBefore: idx > 1,
           moreAfter: idx >= 0 && idx < siblings.length - 2,
-          markdownClass: replyMarkdownClass(block, source),
         }
       }
 
       function replyRenderedContext(currentRow, item) {
+        if (item !== undefined && item !== null && item.context !== undefined && item.context !== null
+          && typeof item.context.block === 'string' && item.context.block !== '') {
+          return item.context
+        }
         var raw = stripReplySourcePrefix(item && item.text)
         if (raw === '') return null
         var source = replyContextSource(currentRow, item)
         if (source === null) return null
-        return replyQuoteBlock(source, raw)
+        var spans = allNormSpans(source.textContent || '', raw)
+        if (spans.length === 0) return null
+        var range = rangeFromOffset(source, spans[0].start, spans[0].end - spans[0].start)
+        return replyContextSnapshotFromRange(range, source)
       }
 
-      function cloneReplyRenderedBlock(el, quoted) {
+      function captureReplyContextForQuote(range, text, anchor) {
+        try {
+          if (range !== null && range !== undefined && range.startContainer && range.startContainer.isConnected) {
+            var root = annotationRootOf(range.commonAncestorContainer)
+            if (root !== null) {
+              var ctx = replyContextSnapshotFromRange(range, root)
+              if (ctx !== null) return ctx
+            }
+          }
+          var located = locateQuote(text, anchor)
+          if (located !== null) {
+            var root2 = annotationRootOf(located.commonAncestorContainer)
+            if (root2 !== null) {
+              var ctx2 = replyContextSnapshotFromRange(located, root2)
+              if (ctx2 !== null) return ctx2
+            }
+          }
+        } catch (_) { /* best-effort context capture */ }
+        return null
+      }
+
+      function cloneReplyRenderedBlock(html, quoted) {
         var row = document.createElement('div')
         row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;padding:4px 8px;' + (quoted ? 'background:rgba(63,185,80,.14);' : '')
         var marker = document.createElement('span')
@@ -3909,10 +3982,14 @@ window.__ModuleLoader__.load({
         marker.style.cssText = 'flex:none;width:1ch;font-family:var(--dsh-font-family-code,ui-monospace,monospace);color:' + (quoted ? '#3fb950' : 'var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary))') + ';'
         var content = document.createElement('div')
         content.style.cssText = 'min-width:0;flex:1;'
-        var clone = el.cloneNode(true)
-        clone.style.marginTop = '0'
-        clone.style.marginBottom = '0'
-        content.appendChild(clone)
+        var wrap = document.createElement('div')
+        wrap.innerHTML = html
+        var node = wrap.firstElementChild
+        if (node !== null) {
+          node.style.marginTop = '0'
+          node.style.marginBottom = '0'
+          content.appendChild(node)
+        }
         row.appendChild(marker)
         row.appendChild(content)
         return row
@@ -3928,11 +4005,17 @@ window.__ModuleLoader__.load({
       function appendRenderedReplyContext(body, context) {
         var box = document.createElement('div')
         box.style.cssText = 'border-radius:8px;overflow:hidden;background:rgba(127,127,127,.06);'
-        if (context.markdownClass !== '') box.classList.add(context.markdownClass)
+        if (typeof context.markdownClass === 'string' && context.markdownClass !== '') {
+          box.classList.add(context.markdownClass)
+        }
         if (context.moreBefore) box.appendChild(replyEllipsis())
-        if (context.before !== null) box.appendChild(cloneReplyRenderedBlock(context.before, false))
+        if (context.before !== '' && context.before !== null && context.before !== undefined) {
+          box.appendChild(cloneReplyRenderedBlock(context.before, false))
+        }
         box.appendChild(cloneReplyRenderedBlock(context.block, true))
-        if (context.after !== null) box.appendChild(cloneReplyRenderedBlock(context.after, false))
+        if (context.after !== '' && context.after !== null && context.after !== undefined) {
+          box.appendChild(cloneReplyRenderedBlock(context.after, false))
+        }
         if (context.moreAfter) box.appendChild(replyEllipsis())
         body.appendChild(box)
       }

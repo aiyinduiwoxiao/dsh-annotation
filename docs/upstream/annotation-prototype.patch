@@ -1,5 +1,5 @@
 diff --git a/client.js b/client.js
-index c8e0c23..0a676d5 100644
+index c8e0c23..4b8fa03 100644
 --- a/client.js
 +++ b/client.js
 @@ -25,6 +25,16 @@
@@ -263,7 +263,21 @@ index c8e0c23..0a676d5 100644
      }
  
      var PENDING_STORAGE_PREFIX = 'dsh.annotation.pending.v1.'
-@@ -970,9 +1161,189 @@ window.__ModuleLoader__.load({
+@@ -947,6 +1138,8 @@ window.__ModuleLoader__.load({
+             textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
+             ctxBefore: typeof q.ctxBefore === 'string' ? q.ctxBefore : '',
+             ctxAfter: typeof q.ctxAfter === 'string' ? q.ctxAfter : '',
++            context: (q.context !== null && typeof q.context === 'object'
++              && typeof q.context.block === 'string') ? q.context : null,
+           }
+         })
+       } catch (_) {
+@@ -966,13 +1159,194 @@ window.__ModuleLoader__.load({
+           textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
+           ctxBefore: q.ctxBefore || '',
+           ctxAfter: q.ctxAfter || '',
++          context: q.context || null,
+         }
        }))
      }
  
@@ -453,7 +467,7 @@ index c8e0c23..0a676d5 100644
  
        // ---------- 当前会话 id 的跨版本解析（覆盖 DSH 0.1.1 ~ 0.2.0-rc.2）----------
        // 优先级（自上而下，命中即返回）：
-@@ -1079,6 +1450,30 @@ window.__ModuleLoader__.load({
+@@ -1079,6 +1453,30 @@ window.__ModuleLoader__.load({
          lastKey: '',
          pendingAnchor: null,
          el: null,
@@ -484,7 +498,7 @@ index c8e0c23..0a676d5 100644
        }
  
        function readPendingQuotes(sessionId) {
-@@ -1108,6 +1503,8 @@ window.__ModuleLoader__.load({
+@@ -1108,6 +1506,8 @@ window.__ModuleLoader__.load({
  
        var ignoreUntil = 0
        var settleTimer = null
@@ -493,7 +507,7 @@ index c8e0c23..0a676d5 100644
  
        // ---------- IME 合成 latch（对齐官方 InputBar composingRef）----------
        // macOS / 豆包等：compositionend 之后才会到 keydown(Enter, isComposing=false,
-@@ -1167,6 +1564,468 @@ window.__ModuleLoader__.load({
+@@ -1167,6 +1567,468 @@ window.__ModuleLoader__.load({
          } catch (_) { /* toast 失败忽略 */ }
        }
  
@@ -962,7 +976,7 @@ index c8e0c23..0a676d5 100644
        // ---------- 选区监听 ----------
        function selectionKey(sel) {
          if (sel === null || sel.rangeCount === 0) return ''
-@@ -1186,6 +2045,11 @@ window.__ModuleLoader__.load({
+@@ -1186,6 +2048,11 @@ window.__ModuleLoader__.load({
            clearSettle()
            return
          }
@@ -974,7 +988,7 @@ index c8e0c23..0a676d5 100644
          var range = sel.getRangeAt(0)
          var anc = range.commonAncestorContainer
          var ancEl = anc instanceof Element ? anc : (anc && anc.parentElement)
-@@ -1236,13 +2100,19 @@ window.__ModuleLoader__.load({
+@@ -1236,13 +2103,19 @@ window.__ModuleLoader__.load({
              return
            }
            ui.lastKey = key
@@ -996,7 +1010,7 @@ index c8e0c23..0a676d5 100644
          }, 250)
        }
        document.addEventListener('selectionchange', onSelection)
-@@ -1255,12 +2125,79 @@ window.__ModuleLoader__.load({
+@@ -1255,12 +2128,79 @@ window.__ModuleLoader__.load({
        host.addEventListener('pointerdown', onHostPointerDown)
  
        function onDocPointerDown(e) {
@@ -1076,7 +1090,7 @@ index c8e0c23..0a676d5 100644
        var anchorRaf = false
        var lostSince = 0
        var ANCHOR_LOST_MS = 1000
-@@ -1467,6 +2404,7 @@ window.__ModuleLoader__.load({
+@@ -1467,6 +2407,7 @@ window.__ModuleLoader__.load({
        function render() {
          host.textContent = ''
          ui.el = null
@@ -1084,7 +1098,7 @@ index c8e0c23..0a676d5 100644
          if (ui.mode === 'actions') {
            var bar = document.createElement('div')
            bar.className = 'dsh-ann-bar'
-@@ -1487,6 +2425,7 @@ window.__ModuleLoader__.load({
+@@ -1487,6 +2428,7 @@ window.__ModuleLoader__.load({
            card.className = 'dsh-ann-card'
            card.style.left = ui.pos.left + 'px'
            card.style.top = ui.pos.top + 'px'
@@ -1092,7 +1106,7 @@ index c8e0c23..0a676d5 100644
            ui.el = card
            var head = document.createElement('div')
            head.className = 'dsh-ann-card-head'
-@@ -1513,7 +2452,16 @@ window.__ModuleLoader__.load({
+@@ -1513,7 +2455,16 @@ window.__ModuleLoader__.load({
              headMain.appendChild(del)
            }
            head.appendChild(headMain)
@@ -1110,7 +1124,7 @@ index c8e0c23..0a676d5 100644
            card.appendChild(head)
            var quote = document.createElement('div')
            quote.className = 'dsh-ann-quote'
-@@ -1525,13 +2473,43 @@ window.__ModuleLoader__.load({
+@@ -1525,13 +2476,43 @@ window.__ModuleLoader__.load({
            ta.placeholder = t('edit.placeholder')
            ta.value = ui.noteDraft
            ta.spellcheck = false
@@ -1155,7 +1169,7 @@ index c8e0c23..0a676d5 100644
            var save = document.createElement('button')
            save.type = 'button'
            save.className = 'dsh-ann-action'
-@@ -1540,6 +2518,72 @@ window.__ModuleLoader__.load({
+@@ -1540,6 +2521,72 @@ window.__ModuleLoader__.load({
            save.addEventListener('click', saveAnnotation)
            row.appendChild(save)
            card.appendChild(row)
@@ -1228,7 +1242,7 @@ index c8e0c23..0a676d5 100644
            if (ui.error !== null) {
              var err = document.createElement('div')
              err.className = 'dsh-ann-error'
-@@ -1547,8 +2591,14 @@ window.__ModuleLoader__.load({
+@@ -1547,8 +2594,14 @@ window.__ModuleLoader__.load({
              card.appendChild(err)
            }
            host.appendChild(card)
@@ -1245,7 +1259,7 @@ index c8e0c23..0a676d5 100644
            requestAnimationFrame(function () {
              if (card.isConnected) positionEditor(card, ui.pos.left, ui.pos.top)
            })
-@@ -1608,13 +2658,14 @@ window.__ModuleLoader__.load({
+@@ -1608,13 +2661,14 @@ window.__ModuleLoader__.load({
        /** 按 CSS Modules local 名取宿主元素的可见矩形：类名形如 `wSkVaW_header`
         *  （哈希前缀随版本变），故认「以 _<local> 收尾的 class token」，
         *  headerActions / composerSeatInner 这类同前缀兄弟名不会被误认。 */
@@ -1261,7 +1275,7 @@ index c8e0c23..0a676d5 100644
            var r = found[i].getBoundingClientRect()
            if (r.width <= 0 || r.height <= 0) continue
            if (r.bottom <= 0 || r.top >= window.innerHeight) continue
-@@ -1655,7 +2706,10 @@ window.__ModuleLoader__.load({
+@@ -1655,7 +2709,10 @@ window.__ModuleLoader__.load({
         *  侧边栏自己的头——故逐个矩形与会话列求交，完全在列外的直接丢弃。 */
        function hostHeaderRects() {
          var col = conversationColumnRange()
@@ -1273,7 +1287,7 @@ index c8e0c23..0a676d5 100644
          if (col === null) return []
          var out = []
          for (var i = 0; i < rects.length; i++) {
-@@ -1860,23 +2914,39 @@ window.__ModuleLoader__.load({
+@@ -1860,23 +2917,39 @@ window.__ModuleLoader__.load({
          return anchor
        }
  
@@ -1314,7 +1328,7 @@ index c8e0c23..0a676d5 100644
          ui.pendingAnchor = null
          var range = locateQuote(q.text, q)
          var rect = range !== null ? range.getBoundingClientRect() : null
-@@ -1990,7 +3060,12 @@ window.__ModuleLoader__.load({
+@@ -1990,7 +3063,12 @@ window.__ModuleLoader__.load({
          })
        }
  
@@ -1328,7 +1342,7 @@ index c8e0c23..0a676d5 100644
          var text = ui.quote
          if (text === '') { ui.error = t('error.noSelection'); render(); return }
          var note = ui.noteDraft.trim()
-@@ -2007,7 +3082,8 @@ window.__ModuleLoader__.load({
+@@ -2007,7 +3085,8 @@ window.__ModuleLoader__.load({
                closeToolbar()
                updateChip()
                renderMarkers()
@@ -1338,7 +1352,23 @@ index c8e0c23..0a676d5 100644
                return
              }
            }
-@@ -2035,7 +3111,8 @@ window.__ModuleLoader__.load({
+@@ -2015,6 +3094,7 @@ window.__ModuleLoader__.load({
+         }
+         if (!ui.quotes.some(function (q) { return q.text === text && (q.sourceUrl || '') === (ui.pendingAnchor && ui.pendingAnchor.sourceUrl || '') })) {
+           var a = ui.pendingAnchor || { range: null, seqKey: '', rowHead: '', textOffset: -1, ctxBefore: '', ctxAfter: '' }
++          var capturedContext = captureReplyContextForQuote(a.range, text, a)
+           ui.quotes.push({
+             id: 'q-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+             text: text,
+@@ -2026,6 +3106,7 @@ window.__ModuleLoader__.load({
+             textOffset: a.textOffset,
+             ctxBefore: a.ctxBefore,
+             ctxAfter: a.ctxAfter,
++            context: capturedContext,
+           })
+         }
+         writeCurrentPendingQuotes()
+@@ -2035,7 +3116,8 @@ window.__ModuleLoader__.load({
          closeToolbar()
          updateChip()
          renderMarkers()
@@ -1348,7 +1378,7 @@ index c8e0c23..0a676d5 100644
        }
  
        function removeQuote(id) {
-@@ -2050,8 +3127,16 @@ window.__ModuleLoader__.load({
+@@ -2050,8 +3132,16 @@ window.__ModuleLoader__.load({
  
        function closeToolbar() {
          if (ui.mode === 'closed') return
@@ -1365,7 +1395,7 @@ index c8e0c23..0a676d5 100644
          ui.error = null
          ui.busy = false
          ui.lastKey = ''
-@@ -2072,12 +3157,22 @@ window.__ModuleLoader__.load({
+@@ -2072,12 +3162,22 @@ window.__ModuleLoader__.load({
        // 正在观看的面板——宿主 layout mutation 会高频触发 updateChip，面板刚显示
        // 就被抹掉（表现为「芯片显示内容后直接消失」）。
        var tipOwner = null
@@ -1388,7 +1418,7 @@ index c8e0c23..0a676d5 100644
          tipLayer.textContent = ''
          tipLayer.appendChild(el)
          tipOwner = owner
-@@ -2117,6 +3212,7 @@ window.__ModuleLoader__.load({
+@@ -2117,6 +3217,7 @@ window.__ModuleLoader__.load({
  
        function updateChip() {
          if (ui.quotes.length === 0) {
@@ -1396,7 +1426,7 @@ index c8e0c23..0a676d5 100644
            chipLayer.style.display = 'none'
            clearTip(chipLayer)
            return
-@@ -2229,11 +3325,24 @@ window.__ModuleLoader__.load({
+@@ -2229,11 +3330,24 @@ window.__ModuleLoader__.load({
        })
        chipLayer.addEventListener('mouseleave', function () { scheduleHide(chipLayer) })
  
@@ -1422,7 +1452,7 @@ index c8e0c23..0a676d5 100644
          var head = document.createElement('div')
          head.style.cssText = 'font-weight:600;margin-bottom:6px;'
          head.textContent = t('tip.title', { n: ui.quotes.length })
-@@ -2243,23 +3352,23 @@ window.__ModuleLoader__.load({
+@@ -2243,23 +3357,23 @@ window.__ModuleLoader__.load({
            var item = document.createElement('div')
            item.style.cssText = 'padding:6px 0;border-top:1px solid var(--dsw-alias-border-strong,#444);'
            var num = document.createElement('span')
@@ -1450,7 +1480,7 @@ index c8e0c23..0a676d5 100644
            ;(function (qid) {
              del.addEventListener('click', function (ev) {
                ev.stopPropagation()
-@@ -2269,37 +3378,48 @@ window.__ModuleLoader__.load({
+@@ -2269,37 +3383,48 @@ window.__ModuleLoader__.load({
            item.appendChild(del)
            el.appendChild(item)
          }
@@ -1521,7 +1551,7 @@ index c8e0c23..0a676d5 100644
        }
  
        // ---------- 发送完成监听（草稿从有内容变空 → 清空批注集） ----------
-@@ -2324,7 +3444,13 @@ window.__ModuleLoader__.load({
+@@ -2324,7 +3449,14 @@ window.__ModuleLoader__.load({
              // 同时在刚发出的用户消息气泡上贴「N 条批注」标签。
              if (wasHad && d === '' && annotationAttached) {
                var sentItems = ui.quotes.map(function (q) {
@@ -1531,12 +1561,41 @@ index c8e0c23..0a676d5 100644
 +                  seqKey: q.seqKey || '', rowHead: q.rowHead || '',
 +                  textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
 +                  ctxBefore: q.ctxBefore || '', ctxAfter: q.ctxAfter || '',
++                  context: q.context || null,
 +                  ...(q.sourceUrl ? { sourceUrl: q.sourceUrl, sourcePath: q.sourcePath } : {}),
 +                }
                })
                ui.quotes = []
                annotationAttached = false
-@@ -2631,61 +3757,270 @@ window.__ModuleLoader__.load({
+@@ -2585,6 +3717,17 @@ window.__ModuleLoader__.load({
+       }
+ 
+       /** 在行内所有文本节点中找「Annotation N：」（不区分大小写），替换为芯片。 */
++      function isReasoningTextNode(node, row) {
++        var el = node !== null ? node.parentElement : null
++        while (el !== null && el !== row) {
++          if (el.hasAttribute('data-turn-process-inline')) return true
++          var cls = el.getAttribute('class') || ''
++          if (/(?:^|\s)[^\s]*_reasoning(?=\s|$)/.test(cls)) return true
++          el = el.parentElement
++        }
++        return false
++      }
++
+       function decorateAnnotationLabels(row, items) {
+         var re = /Annotation[\s\u200b\u200c\u200d\u00ad]*(\d+)[\s\u200b\u200c\u200d\u00ad]*[:：]?/gi
+         // 先快照所有文本节点，再逐个处理：遍历中途修改树会让 TreeWalker
+@@ -2598,6 +3741,9 @@ window.__ModuleLoader__.load({
+         for (var i = 0; i < nodes.length; i++) {
+           n = nodes[i]
+           if (n.parentNode === null) continue
++          // 思考/推理块里也会出现「Annotation 1/2」这样的引用；不能把它们
++          // 当成真正的回复批注芯片，否则会在回答开头堆叠出一串详情。
++          if (isReasoningTextNode(n, row)) continue
+           var v = n.nodeValue || ''
+           re.lastIndex = 0
+           if (!re.test(v)) continue
+@@ -2631,61 +3777,333 @@ window.__ModuleLoader__.load({
          // 匹配不到完整「Annotation N：」时静默：正文里出现 annotation 这个词
          // （模型自己的措辞、英文注解说明等）本来就不该产生任何日志。
          if (done > 0) {
@@ -1612,13 +1671,38 @@ index c8e0c23..0a676d5 100644
 +        return ''
 +      }
 +
-+      function replyQuoteBlock(source, raw) {
-+        var full = source.textContent || ''
-+        var spans = allNormSpans(full, raw)
-+        if (spans.length === 0) return null
-+        var range = rangeFromOffset(source, spans[0].start, spans[0].end - spans[0].start)
-+        if (range === null) return null
-+        var block = replyNearestBlock(range.startContainer, source)
++      function replySanitizedClone(el) {
++        var clone = el.cloneNode(true)
++        var bad = clone.querySelectorAll ? clone.querySelectorAll('script,style,iframe,object,embed') : []
++        var list = []
++        for (var b = 0; b < bad.length; b++) list.push(bad[b])
++        for (var bi = 0; bi < list.length; bi++) list[bi].remove()
++        var all = [clone]
++        var descendants = clone.querySelectorAll ? clone.querySelectorAll('*') : []
++        for (var d = 0; d < descendants.length; d++) all.push(descendants[d])
++        for (var a = 0; a < all.length; a++) {
++          var attrs = all[a].attributes
++          if (attrs === undefined) continue
++          for (var j = attrs.length - 1; j >= 0; j--) {
++            var name = attrs[j].name
++            if (name.slice(0, 2).toLowerCase() === 'on') {
++              all[a].removeAttribute(name)
++            } else if ((name === 'href' || name === 'src') && /^\s*javascript:/i.test(attrs[j].value)) {
++              all[a].removeAttribute(name)
++            }
++          }
++        }
++        return clone
++      }
++
++      function replyOuterHtml(el) {
++        if (el === null) return ''
++        return replySanitizedClone(el).outerHTML
++      }
++
++      function replyContextSnapshotFromRange(range, root) {
++        if (range === null || root === null || range.startContainer === undefined) return null
++        var block = replyNearestBlock(range.startContainer, root)
 +        if (block === null) return null
 +        var parent = block.parentElement
 +        var siblings = []
@@ -1630,24 +1714,52 @@ index c8e0c23..0a676d5 100644
 +        }
 +        var idx = siblings.indexOf(block)
 +        return {
-+          block: block,
-+          before: idx > 0 ? siblings[idx - 1] : null,
-+          after: idx >= 0 && idx + 1 < siblings.length ? siblings[idx + 1] : null,
++          markdownClass: replyMarkdownClass(block, root),
++          before: idx > 0 ? replyOuterHtml(siblings[idx - 1]) : '',
++          block: replyOuterHtml(block),
++          after: idx >= 0 && idx + 1 < siblings.length ? replyOuterHtml(siblings[idx + 1]) : '',
 +          moreBefore: idx > 1,
 +          moreAfter: idx >= 0 && idx < siblings.length - 2,
-+          markdownClass: replyMarkdownClass(block, source),
 +        }
 +      }
 +
 +      function replyRenderedContext(currentRow, item) {
++        if (item !== undefined && item !== null && item.context !== undefined && item.context !== null
++          && typeof item.context.block === 'string' && item.context.block !== '') {
++          return item.context
++        }
 +        var raw = stripReplySourcePrefix(item && item.text)
 +        if (raw === '') return null
 +        var source = replyContextSource(currentRow, item)
 +        if (source === null) return null
-+        return replyQuoteBlock(source, raw)
++        var spans = allNormSpans(source.textContent || '', raw)
++        if (spans.length === 0) return null
++        var range = rangeFromOffset(source, spans[0].start, spans[0].end - spans[0].start)
++        return replyContextSnapshotFromRange(range, source)
 +      }
 +
-+      function cloneReplyRenderedBlock(el, quoted) {
++      function captureReplyContextForQuote(range, text, anchor) {
++        try {
++          if (range !== null && range !== undefined && range.startContainer && range.startContainer.isConnected) {
++            var root = annotationRootOf(range.commonAncestorContainer)
++            if (root !== null) {
++              var ctx = replyContextSnapshotFromRange(range, root)
++              if (ctx !== null) return ctx
++            }
++          }
++          var located = locateQuote(text, anchor)
++          if (located !== null) {
++            var root2 = annotationRootOf(located.commonAncestorContainer)
++            if (root2 !== null) {
++              var ctx2 = replyContextSnapshotFromRange(located, root2)
++              if (ctx2 !== null) return ctx2
++            }
++          }
++        } catch (_) { /* best-effort context capture */ }
++        return null
++      }
++
++      function cloneReplyRenderedBlock(html, quoted) {
 +        var row = document.createElement('div')
 +        row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;padding:4px 8px;' + (quoted ? 'background:rgba(63,185,80,.14);' : '')
 +        var marker = document.createElement('span')
@@ -1655,10 +1767,14 @@ index c8e0c23..0a676d5 100644
 +        marker.style.cssText = 'flex:none;width:1ch;font-family:var(--dsh-font-family-code,ui-monospace,monospace);color:' + (quoted ? '#3fb950' : 'var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary))') + ';'
 +        var content = document.createElement('div')
 +        content.style.cssText = 'min-width:0;flex:1;'
-+        var clone = el.cloneNode(true)
-+        clone.style.marginTop = '0'
-+        clone.style.marginBottom = '0'
-+        content.appendChild(clone)
++        var wrap = document.createElement('div')
++        wrap.innerHTML = html
++        var node = wrap.firstElementChild
++        if (node !== null) {
++          node.style.marginTop = '0'
++          node.style.marginBottom = '0'
++          content.appendChild(node)
++        }
 +        row.appendChild(marker)
 +        row.appendChild(content)
 +        return row
@@ -1674,11 +1790,17 @@ index c8e0c23..0a676d5 100644
 +      function appendRenderedReplyContext(body, context) {
 +        var box = document.createElement('div')
 +        box.style.cssText = 'border-radius:8px;overflow:hidden;background:rgba(127,127,127,.06);'
-+        if (context.markdownClass !== '') box.classList.add(context.markdownClass)
++        if (typeof context.markdownClass === 'string' && context.markdownClass !== '') {
++          box.classList.add(context.markdownClass)
++        }
 +        if (context.moreBefore) box.appendChild(replyEllipsis())
-+        if (context.before !== null) box.appendChild(cloneReplyRenderedBlock(context.before, false))
++        if (context.before !== '' && context.before !== null && context.before !== undefined) {
++          box.appendChild(cloneReplyRenderedBlock(context.before, false))
++        }
 +        box.appendChild(cloneReplyRenderedBlock(context.block, true))
-+        if (context.after !== null) box.appendChild(cloneReplyRenderedBlock(context.after, false))
++        if (context.after !== '' && context.after !== null && context.after !== undefined) {
++          box.appendChild(cloneReplyRenderedBlock(context.after, false))
++        }
 +        if (context.moreAfter) box.appendChild(replyEllipsis())
 +        body.appendChild(box)
 +      }
@@ -1854,7 +1976,7 @@ index c8e0c23..0a676d5 100644
          return chip
        }
  
-@@ -2831,9 +4166,17 @@ window.__ModuleLoader__.load({
+@@ -2831,9 +4249,17 @@ window.__ModuleLoader__.load({
  
        // ---------- 清理 ----------
        return function () {
