@@ -260,6 +260,11 @@ window.__ModuleLoader__.load({
         reply: {
           headWithQuote: '批注 {n} 的原文',
           notePrefix: '你的批注：',
+          expandHint: '点击展开完整原文与相邻行',
+          sourceTab: '原文',
+          contextTab: '相邻行',
+          close: '关闭',
+          contextMissing: '当前页面中找不到这段原文的相邻行上下文',
         },
         toast: {
           attachFail: '批注拼稿失败，消息将不带批注发送：',
@@ -335,6 +340,11 @@ window.__ModuleLoader__.load({
         reply: {
           headWithQuote: 'Source of annotation {n}',
           notePrefix: 'Your note: ',
+          expandHint: 'Click to expand the full source and adjacent lines',
+          sourceTab: 'Source',
+          contextTab: 'Adjacent lines',
+          close: 'Close',
+          contextMissing: 'Adjacent-line context for this passage is not available in the current page.',
         },
         toast: {
           attachFail: 'Failed to attach annotations; the message will be sent without them: ',
@@ -413,6 +423,11 @@ window.__ModuleLoader__.load({
           headNoQuote: 'Аннотация {n}',
           notePrefix: 'Ваше примечание: ',
           missing: '(подходящая аннотация не найдена)',
+          expandHint: 'Нажмите, чтобы открыть полный источник и соседние строки',
+          sourceTab: 'Источник',
+          contextTab: 'Соседние строки',
+          close: 'Закрыть',
+          contextMissing: 'Контекст соседних строк для этого фрагмента сейчас недоступен.',
         },
         toast: {
           attachFail: 'Не удалось собрать аннотации; сообщение уйдёт без них: ',
@@ -3429,7 +3444,13 @@ window.__ModuleLoader__.load({
             // 同时在刚发出的用户消息气泡上贴「N 条批注」标签。
             if (wasHad && d === '' && annotationAttached) {
               var sentItems = ui.quotes.map(function (q) {
-                return { text: quoteWithSource(q), note: q.note || '' }
+                return {
+                  text: quoteWithSource(q), note: q.note || '',
+                  seqKey: q.seqKey || '', rowHead: q.rowHead || '',
+                  textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
+                  ctxBefore: q.ctxBefore || '', ctxAfter: q.ctxAfter || '',
+                  ...(q.sourceUrl ? { sourceUrl: q.sourceUrl, sourcePath: q.sourcePath } : {}),
+                }
               })
               ui.quotes = []
               annotationAttached = false
@@ -3779,12 +3800,247 @@ window.__ModuleLoader__.load({
         }
       }
 
-      /** 构造「Annotation N」芯片（hover 显示该批注的原文与批注内容）。
+      // ---------- 回复批注芯片：点击展开原文 / 相邻行 ----------
+      var replyDetail = null
+      var replyDetailChip = null
+      function closeReplyDetail() {
+        if (replyDetail !== null) replyDetail.remove()
+        replyDetail = null
+        replyDetailChip = null
+      }
+      function onReplyDetailPointerDown(e) {
+        if (replyDetail === null) return
+        if (replyDetail.contains(e.target)) return
+        if (replyDetailChip !== null && replyDetailChip.contains(e.target)) return
+        closeReplyDetail()
+      }
+      function onReplyDetailKeyDown(e) {
+        if (e.key === 'Escape' && replyDetail !== null) closeReplyDetail()
+      }
+      function onReplyDetailScroll(e) {
+        if (replyDetail === null) return
+        if (e.target === replyDetail || (e.target instanceof Node && replyDetail.contains(e.target))) return
+        closeReplyDetail()
+      }
+      document.addEventListener('pointerdown', onReplyDetailPointerDown, true)
+      document.addEventListener('keydown', onReplyDetailKeyDown, true)
+      window.addEventListener('scroll', onReplyDetailScroll, true)
+
+      function replyTextOf(el) {
+        if (el === null || el === undefined) return ''
+        var out = ''
+        try { out = el.innerText || '' } catch (_) { out = '' }
+        if (out === '') out = el.textContent || ''
+        return out
+      }
+      function stripReplySourcePrefix(text) {
+        return String(text || '').replace(/^\[[^\]\n]{1,200}\]\n/, '')
+      }
+      /** 在之前消息/文件预览里找被批注原文的源文本，用来显示相邻行。 */
+      function replyContextSource(currentRow, item) {
+        var raw = stripReplySourcePrefix(item && item.text)
+        if (raw === '') return null
+        if (item && item.sourceUrl) {
+          var previews = document.querySelectorAll('[data-textpreview-url]')
+          for (var p = 0; p < previews.length; p++) {
+            if (previews[p].getAttribute('data-textpreview-url') !== item.sourceUrl) continue
+            var root = previews[p].querySelector(DOCUMENT_TEXT)
+            if (root !== null && allNormSpans(replyTextOf(root), raw).length > 0) return root
+          }
+        }
+        if (item && typeof item.seqKey === 'string' && item.seqKey !== '') {
+          var anchor = document.querySelector('[data-chat-anchor-key="' + item.seqKey + '"]')
+          if (anchor === null) anchor = document.querySelector('[data-focus-anchor-key="' + item.seqKey + '"]')
+          if (anchor !== null && allNormSpans(replyTextOf(anchor), raw).length > 0) return anchor
+        }
+        // 批注原文来自助手消息（文件预览在下面兜底）；不要误命中用户消息里
+        // 隐藏的批注块文本/问题。
+        var rows = assistantRows()
+        var idx = currentRow === null ? rows.length : rows.indexOf(currentRow)
+        if (idx === -1) idx = rows.length
+        for (var i = idx - 1; i >= 0; i--) {
+          if (allNormSpans(replyTextOf(rows[i]), raw).length > 0) return rows[i]
+        }
+        var roots = document.querySelectorAll(DOCUMENT_TEXT)
+        for (var j = roots.length - 1; j >= 0; j--) {
+          if (allNormSpans(replyTextOf(roots[j]), raw).length > 0) return roots[j]
+        }
+        return null
+      }
+      /** 返回被批注行及前后各两行；找不到源文本时返回 null。 */
+      function replyContextLines(currentRow, item) {
+        var raw = stripReplySourcePrefix(item && item.text)
+        if (raw === '') return null
+        var source = replyContextSource(currentRow, item)
+        if (source === null) return null
+        var text = replyTextOf(source)
+        var spans = allNormSpans(text, raw)
+        if (spans.length === 0) return null
+        var span = spans[0]
+        var starts = [0]
+        for (var i = 0; i < text.length; i++) {
+          if (text.charAt(i) === '\n') starts.push(i + 1)
+        }
+        function lineAt(pos) {
+          var lo = 0
+          var hi = starts.length - 1
+          while (lo <= hi) {
+            var mid = (lo + hi) >> 1
+            if (starts[mid] <= pos) lo = mid + 1
+            else hi = mid - 1
+          }
+          return Math.max(0, hi)
+        }
+        var first = lineAt(span.start)
+        var last = lineAt(Math.max(span.start, span.end - 1))
+        var from = Math.max(0, first - 2)
+        var to = Math.min(starts.length - 1, last + 2)
+        var lines = []
+        for (var li = from; li <= to; li++) {
+          var start = starts[li]
+          var end = li + 1 < starts.length ? starts[li + 1] - 1 : text.length
+          lines.push({
+            text: text.slice(start, end),
+            quoted: li >= first && li <= last,
+          })
+        }
+        return { lines: lines, clippedBefore: from > 0, clippedAfter: to < starts.length - 1 }
+      }
+
+      function openReplyDetail(chip, num, item) {
+        if (replyDetailChip === chip) { closeReplyDetail(); return }
+        closeReplyDetail()
+        clearTip(chip)
+        var currentRow = assistantRowOf(chip)
+        var context = replyContextLines(currentRow, item)
+        var el = document.createElement('div')
+        el.className = 'dsh-ann-tip dsh-ann-reply-detail'
+        el.setAttribute('data-annotation-reply-detail', '')
+        el.style.cssText = 'position:fixed;z-index:1165;box-sizing:border-box;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:12px 14px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);line-height:1.5;color:var(--dsw-alias-label-primary);'
+
+        var head = document.createElement('div')
+        head.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;'
+        var title = document.createElement('div')
+        title.style.cssText = 'font-weight:600;margin-right:auto;'
+        title.textContent = t('reply.headWithQuote', { n: num })
+        head.appendChild(title)
+
+        var tabs = document.createElement('div')
+        tabs.style.cssText = 'display:inline-flex;border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;overflow:hidden;'
+        function makeTab(label) {
+          var btn = document.createElement('button')
+          btn.type = 'button'
+          btn.textContent = label
+          btn.style.cssText = 'border:none;padding:3px 10px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:inherit;cursor:pointer;'
+          return btn
+        }
+        var sourceTab = makeTab(t('reply.sourceTab'))
+        var contextTab = makeTab(t('reply.contextTab'))
+        tabs.appendChild(sourceTab)
+        tabs.appendChild(contextTab)
+        head.appendChild(tabs)
+
+        var close = document.createElement('button')
+        close.type = 'button'
+        close.textContent = t('reply.close')
+        close.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;padding:3px 10px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:inherit;cursor:pointer;'
+        close.addEventListener('click', closeReplyDetail)
+        head.appendChild(close)
+        el.appendChild(head)
+
+        var body = document.createElement('div')
+        el.appendChild(body)
+
+        function setTabActive(mode) {
+          var activeBg = 'var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.16))'
+          sourceTab.style.background = mode === 'source' ? activeBg : 'transparent'
+          contextTab.style.background = mode === 'context' ? activeBg : 'transparent'
+        }
+        function appendNote() {
+          if (typeof item.note !== 'string' || item.note === '') return
+          var note = document.createElement('div')
+          note.style.cssText = 'margin-top:8px;color:var(--dsw-alias-text-accent,#4c9aff);word-break:break-word;'
+          note.textContent = t('reply.notePrefix') + item.note
+          body.appendChild(note)
+        }
+        function ellipsisRow() {
+          var dot = document.createElement('div')
+          dot.style.cssText = 'padding:1px 8px;color:var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary));'
+          dot.textContent = '⋯'
+          return dot
+        }
+        function renderSource() {
+          var quote = document.createElement('div')
+          quote.style.cssText = 'white-space:pre-wrap;word-break:break-word;color:var(--dsw-alias-label-primary);'
+          quote.textContent = item.text || ''
+          body.appendChild(quote)
+          appendNote()
+        }
+        function renderContext() {
+          if (context === null) {
+            var miss = document.createElement('div')
+            miss.style.cssText = 'color:var(--dsw-alias-label-tertiary);'
+            miss.textContent = t('reply.contextMissing')
+            body.appendChild(miss)
+            return
+          }
+          var box = document.createElement('div')
+          box.style.cssText = 'font-family:var(--dsh-font-family-code,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);font-size:inherit;line-height:1.5;border-radius:8px;overflow:hidden;background:rgba(127,127,127,.08);'
+          if (context.clippedBefore) box.appendChild(ellipsisRow())
+          for (var i = 0; i < context.lines.length; i++) {
+            var line = context.lines[i]
+            var row = document.createElement('div')
+            row.style.cssText = 'display:flex;gap:8px;padding:2px 8px;' + (line.quoted ? 'background:rgba(63,185,80,.16);' : '')
+            var marker = document.createElement('span')
+            marker.textContent = line.quoted ? '+' : ' '
+            marker.style.cssText = 'flex:none;width:1ch;color:' + (line.quoted ? '#3fb950' : 'var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary))') + ';'
+            var txt = document.createElement('span')
+            txt.style.cssText = 'white-space:pre-wrap;word-break:break-word;color:' + (line.quoted ? 'var(--dsw-alias-label-primary)' : 'var(--dsw-alias-label-tertiary)') + ';'
+            txt.textContent = line.text === '' ? ' ' : line.text
+            row.appendChild(marker)
+            row.appendChild(txt)
+            box.appendChild(row)
+          }
+          if (context.clippedAfter) box.appendChild(ellipsisRow())
+          body.appendChild(box)
+          appendNote()
+        }
+        function render(mode) {
+          body.textContent = ''
+          setTabActive(mode)
+          if (mode === 'context') renderContext()
+          else renderSource()
+        }
+        sourceTab.addEventListener('click', function () { render('source') })
+        contextTab.addEventListener('click', function () { render('context') })
+        render('source')
+        document.body.appendChild(el)
+
+        var content = bodyContentRect()
+        var maxW = Math.max(200, window.innerWidth - 16)
+        var width = content !== null
+          ? Math.max(240, Math.min(content.width, maxW))
+          : Math.max(240, Math.min(520, maxW))
+        var left = content !== null
+          ? Math.max(8, Math.min(content.left, window.innerWidth - width - 8))
+          : Math.max(8, Math.min(chip.getBoundingClientRect().left, window.innerWidth - width - 8))
+        el.style.width = width + 'px'
+        el.style.left = left + 'px'
+        var cr = chip.getBoundingClientRect()
+        var h = el.offsetHeight || 0
+        var top = cr.bottom + 8
+        if (top + h > window.innerHeight - 8) top = Math.max(8, cr.top - h - 8)
+        el.style.top = Math.round(top) + 'px'
+        replyDetail = el
+        replyDetailChip = chip
+      }
+
+      /** 构造「Annotation N」芯片（hover 显示该批注的原文与批注内容；点击展开）。
        *  `item` 必定存在：调用方只在编号能对应到批注条目时才生成芯片。 */
       function makeReplyChip(num, item) {
         var chip = document.createElement('span')
         chip.setAttribute('data-annotation-reply-chip', '')
-        chip.style.cssText = 'display:inline-flex;align-items:center;height:18px;padding:0 6px;margin:0 2px;border-radius:9px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));color:var(--dsw-alias-text-accent,#4c9aff);font-family:var(--dsw-font-family,system-ui);font-size:11px;font-weight:600;cursor:default;vertical-align:middle;'
+        chip.style.cssText = 'display:inline-flex;align-items:center;padding:0 6px;margin:0 2px;border-radius:9px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));color:var(--dsw-alias-text-accent,#4c9aff);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);font-weight:600;line-height:1.4;cursor:pointer;vertical-align:middle;'
         chip.textContent = 'Annotation ' + num
         var grace = null
         function hide() {
@@ -3800,24 +4056,29 @@ window.__ModuleLoader__.load({
           if (grace !== null) { clearTimeout(grace); grace = null }
         }
         chip.addEventListener('mouseenter', function () {
+          if (replyDetailChip === chip) return
           tipActiveHide = { keep: keep, hide: hide }
           var el = document.createElement('div')
           el.className = 'dsh-ann-tip'
-          el.style.cssText = 'position:fixed;z-index:1160;width:320px;max-width:calc(100vw - 16px);padding:10px 12px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:12px;color:var(--dsw-alias-label-primary);'
+          el.style.cssText = 'position:fixed;z-index:1160;width:320px;max-width:calc(100vw - 16px);padding:10px 12px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);line-height:1.5;color:var(--dsw-alias-label-primary);'
           var head = document.createElement('div')
           head.style.cssText = 'font-weight:600;margin-bottom:6px;'
           head.textContent = t('reply.headWithQuote', { n: num })
           el.appendChild(head)
           var quote = document.createElement('div')
-          quote.style.cssText = 'font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary);word-break:break-word;padding:6px 8px;border-radius:8px;background:rgba(127,127,127,.12);'
+          quote.style.cssText = 'font-size:var(--dsh-content-font-size,14px);line-height:1.5;color:var(--dsw-alias-label-secondary);word-break:break-word;padding:6px 8px;border-radius:8px;background:rgba(127,127,127,.12);'
           quote.textContent = truncate(item.text, 140)
           el.appendChild(quote)
           if (typeof item.note === 'string' && item.note !== '') {
             var note = document.createElement('div')
-            note.style.cssText = 'font-size:11px;color:var(--dsw-alias-text-accent,#4c9aff);margin-top:6px;word-break:break-word;'
+            note.style.cssText = 'font-size:var(--dsh-content-font-size,14px);color:var(--dsw-alias-text-accent,#4c9aff);margin-top:6px;word-break:break-word;'
             note.textContent = t('reply.notePrefix') + truncate(item.note, 80)
             el.appendChild(note)
           }
+          var hint = document.createElement('div')
+          hint.style.cssText = 'font-size:var(--dsh-content-font-size,14px);color:var(--dsw-alias-label-tertiary);margin-top:6px;'
+          hint.textContent = t('reply.expandHint')
+          el.appendChild(hint)
           presentTip(chip, el)
           var r2 = chip.getBoundingClientRect()
           var w2 = 320
@@ -3828,6 +4089,11 @@ window.__ModuleLoader__.load({
           el.style.left = left + 'px'
           el.style.top = Math.max(8, top) + 'px'
           el.style.width = w2 + 'px'
+        })
+        chip.addEventListener('click', function (ev) {
+          ev.preventDefault()
+          ev.stopPropagation()
+          openReplyDetail(chip, num, item)
         })
         chip.addEventListener('mouseleave', hide)
         return chip
@@ -3978,6 +4244,10 @@ window.__ModuleLoader__.load({
 
       // ---------- 清理 ----------
       return function () {
+        closeReplyDetail()
+        document.removeEventListener('pointerdown', onReplyDetailPointerDown, true)
+        document.removeEventListener('keydown', onReplyDetailKeyDown, true)
+        window.removeEventListener('scroll', onReplyDetailScroll, true)
         cancelVoice()
         clearSettle()
         document.removeEventListener('selectionchange', onSelection)
