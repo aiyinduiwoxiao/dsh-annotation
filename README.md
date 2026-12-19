@@ -53,6 +53,8 @@ Select any text in an assistant reply to annotate it (the annotation body may be
 > Third-party copyright and license notices are in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
 >
 > 4. **Annotation modes and reply organization** (1.4.11-fork.15, 2026-12-19): each annotation can be marked Ask, OK, or Yes — Ask = a question, OK = adopt an AI option/proposal, Yes = confirm the AI's understanding. A global default-mode rail sits to the left of the message column, and each annotation box can override it. Settings offers reply organization (Auto / One by one / Overall); Auto chooses overall when there are more than five annotations or any OK/Yes, otherwise one by one. Each item in the annotation block carries an `[ask]/[ok]/[yes]` tag with a semantic note.
+>
+> 5. **Process rows skipped, one-shot jump, and quick insert** (1.4.11-fork.16, 2026-12-19): DSH reasoning/process rows (`data-variant="think"` / `data-chat-group-part="reasoning"`) and inline details are no longer decorated as reply text; Jump to source prefers the saved annotation anchor, falls back to final-response blocks only (never reasoning/process or inline details), and re-centers for a short window until the target lands in the middle; the mode area uses the body font size and the wheel switches modes while hovered; the annotation box gains Quick insert — 何/用/知 single-character buttons by default, expanding into three scrollable word columns.
 
 Form: official **bundle plugin** (`dsh.bundle` + a `dsh.client` declaration in package.json, injected into the browser via client-modules; the Node half is an empty implementation). **Zero core changes** — no DSH files are touched; `cordis.patch.yml` only inserts its own id once.
 
@@ -70,7 +72,8 @@ Sidebar file annotations (DSH 0.1.6-alpha.1): select plain text, Markdown, or co
 | Cross-turn collection | Any number of annotations accumulate across messages/turns, numbered from 1 |
 | "Annotations ×N" chip | Small chip beside the input box; hover shows every annotation, deletable individually |
 | Enter sends with your message | Annotation block + the question in the input box are sent to the model together (the model receives the full content) |
-| Annotation modes | Mark each annotation Ask / OK / Yes; a global default-mode rail sits left of the message column, overridable per annotation; the block carries `[ask]/[ok]/[yes]` tags |
+| Annotation modes | Mark each annotation Ask / OK / Yes; a global default-mode rail sits left of the message column, overridable per annotation; the block carries `[ask]/[ok]/[yes]` tags; mode controls follow the body font size and switch modes on wheel while hovered |
+| Quick insert | Single-character 何/用/知 buttons by default (insert at the textarea caret); expanding shows one scrollable word column per character |
 | Reply organization | Settings choose Auto / One by one / Overall; Auto uses overall when there are more than five annotations or any OK/Yes, otherwise one by one |
 | Hidden in your bubble | The annotation block is removed from your bubble's DOM the moment you send (before the browser paints), leaving an `annotated passage\|` chip before the question (hover for all items and the count); historical messages self-heal after a refresh |
 | Numbered reply correspondence | A format instruction is injected into the message so the model replies `Annotation 1: …` … `Annotation N: …` one by one |
@@ -175,6 +178,7 @@ npm run check   # build + syntax checks + tests
 
 | Version | Highlights |
 |---|---|
+| v1.4.11-fork.16 | Skip Annotation decoration in DSH reasoning/process rows; Jump to source prefers anchors and centers in one click; mode controls match body font size and switch on wheel; add Quick insert with scrollable word columns in the annotation box |
 | v1.4.11-fork.15 | Added Ask / OK / Yes annotation modes (global mode rail left of the body + per-annotation override) and reply organization options (Auto / One by one / Overall) |
 | v1.4.11-fork.14 | Reply annotation details gain "Jump to source": clicking the button or source text scrolls the original message to the center of the viewport and briefly highlights it |
 | v1.4.11-fork.13 | Skip Annotation mentions in reasoning blocks (no stacked panels at the answer start); capture rendered context when an annotation is saved so adjacent content still works when the source message is unmounted |

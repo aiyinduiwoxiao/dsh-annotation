@@ -223,6 +223,11 @@ window.__ModuleLoader__.load({
           askHint: '提问或要求解释',
           okHint: '按选中的 AI 选项来（同意或采纳）',
           yesHint: '确认 AI 的理解或说法',
+          wheelHint: '滚轮切换模式',
+        },
+        prompt: {
+          quick: '快速补全',
+          quickHint: '点击单字插入；点这里展开可滚动的组词候选',
         },
         settings: {
           title: '设置',
@@ -323,6 +328,11 @@ window.__ModuleLoader__.load({
           askHint: 'Ask or request an explanation',
           okHint: 'Choose or approve the AI option/proposal',
           yesHint: 'Confirm the AI understanding/statement',
+          wheelHint: 'Scroll to switch mode',
+        },
+        prompt: {
+          quick: 'Quick insert',
+          quickHint: 'Click a character to insert it; open this to see scrollable word candidates',
         },
         settings: {
           title: 'Settings',
@@ -422,6 +432,11 @@ window.__ModuleLoader__.load({
           askHint: 'Задать вопрос или попросить объяснение',
           okHint: 'Выбрать или одобрить вариант/предложение ИИ',
           yesHint: 'Подтвердить понимание или утверждение ИИ',
+          wheelHint: 'Прокрутите, чтобы переключить режим',
+        },
+        prompt: {
+          quick: 'Быстрая вставка',
+          quickHint: 'Нажмите на символ, чтобы вставить его; раскройте список слов ниже',
         },
         settings: {
           title: 'Настройки',
@@ -708,6 +723,18 @@ window.__ModuleLoader__.load({
         .filter(isAssistantRow)
     }
 
+    /** 按 data-chat-anchor-key / focus 锚点 key 精确查行，避免把 reasoning 行的
+     *  JSON key（含引号）拼进 CSS 选择器导致解析失败。 */
+    function findAnchorByKey(key) {
+      if (typeof key !== 'string' || key === '') return null
+      var anchors = document.querySelectorAll('[data-chat-anchor-key], [data-focus-anchor-key]')
+      for (var i = 0; i < anchors.length; i++) {
+        if (anchors[i].getAttribute('data-chat-anchor-key') === key
+          || anchors[i].getAttribute('data-focus-anchor-key') === key) return anchors[i]
+      }
+      return null
+    }
+
     /** 全部消息行（用户 + 助手 + 其它节点）：新版走 data-chat-flow-kind，
      *  旧版回退 data-time-hover-root；focus-chat 视图单独按 DOM 顺序收集
      *  （会话视图 tab 切换时主视图会卸载，两种结构不同时存在）。
@@ -951,11 +978,7 @@ window.__ModuleLoader__.load({
       var rows = assistantRows()
       if (saved !== undefined && saved !== null && saved.seqKey !== '') {
         try {
-          var item = document.querySelector('[data-chat-anchor-key="' + saved.seqKey + '"]')
-          // focus-chat 视图的锚 key 属性名不同，值语义一致。
-          if (item === null) {
-            item = document.querySelector('[data-focus-anchor-key="' + saved.seqKey + '"]')
-          }
+          var item = findAnchorByKey(saved.seqKey)
           if (item !== null) {
             var itText = item.textContent || ''
             if (saved.textOffset >= 0) {
@@ -1535,6 +1558,7 @@ window.__ModuleLoader__.load({
         pendingNextSelection: null, // 框外动作中选中的下一段文字（Range，达到次数后用来开下一条）
         taSelection: null,   // 批注文本框上次的光标/选区（点麦克风失焦后仍按它插入）
         modeDraft: 'ask',    // 当前编辑批注的模式：ask | ok | yes
+        quickOpen: false,    // 快速补全的组词候选是否展开
         refs: null,          // 当前编辑框内的 DOM 引用（文本域/麦克风/状态行）
       }
 
@@ -2558,9 +2582,10 @@ window.__ModuleLoader__.load({
           // 每条批注的语义模式；全局默认值由正文左侧的模式栏控制。
           var modeRow = document.createElement('div')
           modeRow.className = 'dsh-ann-mode-row'
-          modeRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;'
+          modeRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;font-size:var(--dsh-content-font-size,14px);'
+          modeRow.title = t('mode.wheelHint')
           var modeLabel = document.createElement('span')
-          modeLabel.style.cssText = 'color:var(--dsw-alias-label-tertiary);font-size:11px;'
+          modeLabel.style.cssText = 'color:var(--dsw-alias-label-tertiary);font-size:var(--dsh-content-font-size,14px);line-height:1.4;'
           modeLabel.textContent = t('mode.label')
           modeRow.appendChild(modeLabel)
           var modeButtons = {}
@@ -2588,12 +2613,11 @@ window.__ModuleLoader__.load({
             modeBtn.title = modeDefs[mi].hint
             modeBtn.setAttribute('aria-label', modeDefs[mi].hint)
             modeBtn.setAttribute('data-annotation-mode', modeDefs[mi].key)
-            modeBtn.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:2px 8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:11px;line-height:18px;cursor:pointer;'
+            modeBtn.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;padding:3px 9px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:var(--dsh-content-font-size,14px);line-height:1.4;cursor:pointer;'
             ;(function (key) {
               modeBtn.addEventListener('click', function () {
-                ui.modeDraft = key
                 ui.interacted = true
-                refreshModeButtons()
+                applyEditorModeKey(key)
                 if (typeof updateModeRail === 'function') updateModeRail()
               })
             })(modeDefs[mi].key)
@@ -2601,6 +2625,10 @@ window.__ModuleLoader__.load({
             modeRow.appendChild(modeBtn)
           }
           refreshModeButtons()
+          attachModeWheel(modeRow, function (dir) {
+            ui.interacted = true
+            applyEditorModeKey(cycleModeKey(ui.modeDraft, dir))
+          })
           card.appendChild(modeRow)
           var ta = document.createElement('textarea')
           ta.className = 'dsh-ann-input'
@@ -2628,6 +2656,61 @@ window.__ModuleLoader__.load({
             if (e.key === 'Enter' && !e.shiftKey && !isImeKeyBlocked(e)) { e.preventDefault(); saveAnnotation() }
           })
           card.appendChild(ta)
+          // 快速补全：默认只显示单字按钮；展开后每字一列，列内可滚动选词。
+          var quick = document.createElement('div')
+          quick.className = 'dsh-ann-quick'
+          quick.style.cssText = 'margin-top:6px;'
+          var quickHead = document.createElement('div')
+          quickHead.style.cssText = 'display:flex;align-items:center;gap:5px;flex-wrap:wrap;'
+          var quickToggle = document.createElement('button')
+          quickToggle.type = 'button'
+          quickToggle.setAttribute('data-annotation-quick-toggle', '')
+          quickToggle.textContent = t('prompt.quick') + (ui.quickOpen ? ' ▾' : ' ▸')
+          quickToggle.title = t('prompt.quickHint')
+          quickToggle.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:2px 7px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;line-height:1.4;cursor:pointer;'
+          quickToggle.addEventListener('mousedown', function (e) { e.preventDefault() })
+          quickHead.appendChild(quickToggle)
+          function makeQuickButton(label, value, kind, style) {
+            var btn = document.createElement('button')
+            btn.type = 'button'
+            btn.textContent = label
+            btn.title = value
+            btn.setAttribute('data-annotation-quick-' + kind, value)
+            btn.style.cssText = style
+            btn.addEventListener('mousedown', function (e) { e.preventDefault() })
+            btn.addEventListener('click', function () { insertNoteText(value) })
+            return btn
+          }
+          var quickCharStyle = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:2px 6px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:1.4;cursor:pointer;'
+          var quickWordStyle = 'border:none;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;line-height:1.4;text-align:left;padding:2px 4px;border-radius:4px;cursor:pointer;white-space:nowrap;'
+          for (var qci = 0; qci < QUICK_COMPLETIONS.length; qci++) {
+            quickHead.appendChild(makeQuickButton(QUICK_COMPLETIONS[qci].char, QUICK_COMPLETIONS[qci].char, 'char', quickCharStyle))
+          }
+          quick.appendChild(quickHead)
+          var quickPanel = document.createElement('div')
+          quickPanel.setAttribute('data-annotation-quick-panel', '')
+          quickPanel.style.cssText = 'display:' + (ui.quickOpen ? 'flex' : 'none') + ';gap:6px;margin-top:6px;'
+          for (var qcj = 0; qcj < QUICK_COMPLETIONS.length; qcj++) {
+            var quickComp = QUICK_COMPLETIONS[qcj]
+            var quickCol = document.createElement('div')
+            quickCol.style.cssText = 'flex:1;min-width:0;border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;overflow:hidden;'
+            var quickColHead = makeQuickButton(quickComp.char, quickComp.char, 'char', 'display:block;width:100%;border:none;border-bottom:1px solid var(--dsw-alias-border-inverted);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:1.5;padding:2px 4px;cursor:pointer;text-align:center;')
+            quickCol.appendChild(quickColHead)
+            var quickList = document.createElement('div')
+            quickList.style.cssText = 'display:flex;flex-direction:column;max-height:88px;overflow-y:auto;padding:2px;'
+            for (var qck = 0; qck < quickComp.words.length; qck++) {
+              quickList.appendChild(makeQuickButton(quickComp.words[qck], quickComp.words[qck], 'word', quickWordStyle))
+            }
+            quickCol.appendChild(quickList)
+            quickPanel.appendChild(quickCol)
+          }
+          quickToggle.addEventListener('click', function () {
+            ui.quickOpen = !ui.quickOpen
+            quickPanel.style.display = ui.quickOpen ? 'flex' : 'none'
+            quickToggle.textContent = t('prompt.quick') + (ui.quickOpen ? ' ▾' : ' ▸')
+          })
+          quick.appendChild(quickPanel)
+          card.appendChild(quick)
           var status = document.createElement('div')
           status.className = 'dsh-ann-voice-status'
           status.style.display = 'none'
@@ -3062,6 +3145,7 @@ window.__ModuleLoader__.load({
         ui.interacted = false
         ui.settingsOpen = false
         ui.modeDraft = settings.defaultMode
+        ui.quickOpen = false
         ui.outsideCount = 0
         ui.pendingNextSelection = null
         ui.taSelection = null
@@ -3084,6 +3168,7 @@ window.__ModuleLoader__.load({
         ui.interacted = false
         ui.settingsOpen = false
         ui.modeDraft = q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask'
+        ui.quickOpen = false
         ui.outsideCount = 0
         ui.pendingNextSelection = null
         ui.taSelection = null
@@ -3295,6 +3380,7 @@ window.__ModuleLoader__.load({
         ui.autoOpened = false
         ui.interacted = false
         ui.settingsOpen = false
+        ui.quickOpen = false
         ui.outsideCount = 0
         ui.pendingNextSelection = null
         ui.taSelection = null
@@ -3500,13 +3586,71 @@ window.__ModuleLoader__.load({
         return best
       }
 
+      function cycleModeKey(current, dir) {
+        var order = ['ask', 'ok', 'yes']
+        var idx = order.indexOf(current)
+        if (idx < 0) idx = 0
+        return order[(idx + (dir > 0 ? 1 : -1) + order.length) % order.length]
+      }
+
+      // 快速补全的候选字/词：单字默认，展开后每个字一列、可滚动选词。
+      var QUICK_COMPLETIONS = [
+        { char: '何', words: ['为何', '如何', '几何', '何必', '何况', '何时', '何处', '何以', '为何如此', '如何理解'] },
+        { char: '用', words: ['使用', '作用', '用途', '用法', '常用', '利用', '应用', '用于', '用处', '有用'] },
+        { char: '知', words: ['知道', '知识', '认知', '得知', '感知', '通知', '知悉', '未知', '须知', '可知'] },
+      ]
+
+      function insertNoteText(text) {
+        if (ui.mode !== 'editing' || typeof text !== 'string' || text === '') return
+        applyVoiceText(text, true)
+      }
+
+      function paintEditorModeButtons(key) {
+        var buttons = host.querySelectorAll('[data-annotation-mode]')
+        for (var b = 0; b < buttons.length; b++) {
+          var active = buttons[b].getAttribute('data-annotation-mode') === key
+          buttons[b].style.background = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
+          buttons[b].style.color = active ? '#fff' : 'var(--dsw-alias-label-secondary)'
+          buttons[b].style.borderColor = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'var(--dsw-alias-border-inverted)'
+        }
+      }
+
+      function applyEditorModeKey(key) {
+        ui.modeDraft = key
+        paintEditorModeButtons(key)
+      }
+
+      /** 鼠标停在模式控件上时，滚轮独立切换模式，不滚动会话。 */
+      function attachModeWheel(el, onStep) {
+        var accumulated = 0
+        el.addEventListener('wheel', function (e) {
+          if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+          var delta = e.deltaY
+          if (delta === 0) delta = e.deltaX
+          if (delta === 0) return
+          e.preventDefault()
+          e.stopPropagation()
+          accumulated += delta
+          if (Math.abs(accumulated) < 24) return
+          var direction = accumulated > 0 ? 1 : -1
+          accumulated = 0
+          onStep(direction)
+        }, { passive: false })
+      }
+
+      function applyGlobalModeKey(key) {
+        updateSetting('defaultMode', key)
+        if (ui.mode === 'editing') applyEditorModeKey(key)
+        updateModeRail()
+      }
+
       // ---------- 全局模式栏（正文左侧） ----------
       var modeRail = document.createElement('div')
       modeRail.setAttribute('data-annotation-mode-rail', '')
       modeRail.setAttribute('role', 'group')
-      modeRail.style.cssText = 'position:fixed;z-index:1150;display:none;flex-direction:column;align-items:stretch;gap:3px;padding:4px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:11px;opacity:.82;'
+      modeRail.style.cssText = 'position:fixed;z-index:1150;display:none;flex-direction:column;align-items:stretch;gap:3px;padding:4px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);opacity:.82;'
       var modeRailLabel = document.createElement('div')
-      modeRailLabel.style.cssText = 'text-align:center;font-size:10px;line-height:1;color:var(--dsw-alias-label-tertiary);padding:2px 0 1px;'
+      modeRailLabel.style.cssText = 'text-align:center;font-size:var(--dsh-content-font-size,14px);line-height:1.2;color:var(--dsw-alias-label-tertiary);padding:2px 0 1px;'
       modeRail.appendChild(modeRailLabel)
       var modeRailButtons = {}
       var modeRailKeys = ['ask', 'ok', 'yes']
@@ -3520,29 +3664,20 @@ window.__ModuleLoader__.load({
           var btn = document.createElement('button')
           btn.type = 'button'
           btn.setAttribute('data-annotation-rail-mode', key)
-          btn.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:3px 6px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:11px;line-height:16px;cursor:pointer;'
-          btn.addEventListener('click', function () {
-            updateSetting('defaultMode', key)
-            if (ui.mode === 'editing') {
-              ui.modeDraft = key
-              var localButtons = host.querySelectorAll('[data-annotation-mode]')
-              for (var b = 0; b < localButtons.length; b++) {
-                var isActive = localButtons[b].getAttribute('data-annotation-mode') === key
-                localButtons[b].style.background = isActive ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
-                localButtons[b].style.color = isActive ? '#fff' : 'var(--dsw-alias-label-secondary)'
-                localButtons[b].style.borderColor = isActive ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'var(--dsw-alias-border-inverted)'
-              }
-            }
-            updateModeRail()
-          })
+          btn.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;padding:4px 8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:var(--dsh-content-font-size,14px);line-height:1.4;cursor:pointer;'
+          btn.addEventListener('click', function () { applyGlobalModeKey(key) })
           modeRailButtons[key] = btn
           modeRail.appendChild(btn)
         })(modeRailKeys[mri])
       }
+      attachModeWheel(modeRail, function (dir) {
+        applyGlobalModeKey(cycleModeKey(settings.defaultMode, dir))
+      })
       document.body.appendChild(modeRail)
 
       function updateModeRail() {
         if (!modeRail) return
+        modeRail.title = t('mode.wheelHint')
         modeRailLabel.textContent = t('mode.label')
         modeRail.setAttribute('aria-label', t('mode.label'))
         for (var i = 0; i < modeRailKeys.length; i++) {
@@ -3986,6 +4121,9 @@ window.__ModuleLoader__.load({
         for (var i = 0; i < rows.length; i++) {
           var el = rows[i]
           if (!isAssistantRow(el) && !isFocusAssistantRow(el)) continue
+          // DSH 会把同一条 assistant-step 拆成 reasoning 行与 response 行；过程行里
+          // 的 Annotation 引用不是对批注的回复，绝不装饰。
+          if (el.getAttribute('data-chat-group-part') === 'reasoning') continue
           // 新版 data-streaming 标记在 AssistantMarkdown 内部元素上（行元素
           // 本身没有）——必须查行内，否则流式输出途中就把「Annotation N：」
           // 替换成芯片，与 React 正在更新的文本节点冲突，整条回复可能渲染
@@ -4006,8 +4144,10 @@ window.__ModuleLoader__.load({
         var el = node !== null ? node.parentElement : null
         while (el !== null && el !== row) {
           if (el.hasAttribute('data-turn-process-inline')) return true
+          if (el.getAttribute('data-variant') === 'think') return true
+          if (el.getAttribute('data-chat-group-part') === 'reasoning') return true
           var cls = el.getAttribute('class') || ''
-          if (/(?:^|\s)[^\s]*_reasoning(?=\s|$)/.test(cls)) return true
+          if (/(?:^|\s)[^\s]*(?:_reasoning|_think)(?=\s|$)/.test(cls)) return true
           el = el.parentElement
         }
         return false
@@ -4078,6 +4218,90 @@ window.__ModuleLoader__.load({
       function stripReplySourcePrefix(text) {
         return String(text || '').replace(/^\[[^\]\n]{1,200}\]\n/, '')
       }
+
+      function replyIsProcessRow(el) {
+        return el !== null && el !== undefined && el.getAttribute('data-chat-group-part') === 'reasoning'
+      }
+
+      function replyIsReasoningRow(el) {
+        return el !== null && el !== undefined
+          && (el.getAttribute('data-chat-group-part') === 'reasoning'
+            || el.getAttribute('data-variant') === 'think')
+      }
+
+      /** 过程/思考区、批注内联详情与芯片不是真正的原文来源。 */
+      function replyExcludedBlock(block, root) {
+        var el = block
+        while (el !== null && el !== root) {
+          if (el.nodeType === 1) {
+            if (el.hasAttribute('data-turn-process-inline') || el.getAttribute('data-variant') === 'think') return true
+            if (el.getAttribute('data-chat-group-part') === 'reasoning') return true
+            if (el.hasAttribute('data-annotation-reply-inline') || el.hasAttribute('data-annotation-reply-chip')) return true
+            var cls = el.getAttribute('class') || ''
+            if (/(?:^|\s)[^\s]*(?:_reasoning|_think)(?=\s|$)/.test(cls)) return true
+          }
+          el = el.parentElement
+        }
+        return false
+      }
+
+      /** 原文候选块：只取状态无过程/无插件的普通 Markdown 块。 */
+      function replyCandidateBlocks(root) {
+        var out = []
+        if (root === null || root === undefined) return out
+        if (root.matches && REPLY_BLOCK_TAGS[root.tagName] === 1) out.push(root)
+        if (root.querySelectorAll) {
+          var blocks = root.querySelectorAll('p, li, pre, blockquote, h1, h2, h3, h4, h5, h6, td, th, dt, dd, figcaption')
+          for (var i = 0; i < blocks.length; i++) {
+            if (!replyExcludedBlock(blocks[i], root)) out.push(blocks[i])
+          }
+        }
+        return out
+      }
+
+      function replyFindRangeInRoot(root, raw) {
+        if (root === null || root === undefined) return null
+        var blocks = replyCandidateBlocks(root)
+        for (var i = 0; i < blocks.length; i++) {
+          var text = blocks[i].textContent || ''
+          var spans = allNormSpans(text, raw)
+          for (var s = 0; s < spans.length; s++) {
+            var range = rangeFromOffset(blocks[i], spans[s].start, spans[s].end - spans[s].start)
+            if (range !== null) return { range: range, block: blocks[i] }
+          }
+        }
+        return null
+      }
+
+      function replyRangeInDecoration(range) {
+        try {
+          var node = range.commonAncestorContainer
+          var el = node.nodeType === 1 ? node : node.parentElement
+          return el !== null && el.closest
+            && el.closest('[data-annotation-reply-inline], [data-annotation-reply-chip], [data-turn-process-inline], [data-variant="think"], [data-chat-group-part="reasoning"]') !== null
+        } catch (_) { return false }
+      }
+
+      function replyRangeMatchesAnchor(range, item) {
+        try {
+          if (item && item.sourceUrl) {
+            var source = documentSourceOf(range.commonAncestorContainer)
+            return source !== null && source.sourceUrl === item.sourceUrl
+          }
+          if (item && typeof item.seqKey === 'string' && item.seqKey !== '') {
+            var node = range.commonAncestorContainer
+            var el = node.nodeType === 1 ? node : node.parentElement
+            var row = el !== null && el.closest
+              ? el.closest('[data-chat-anchor-key], [data-focus-anchor-key]') : null
+            if (row === null) return false
+            var key = row.getAttribute('data-chat-anchor-key')
+              || row.getAttribute('data-focus-anchor-key') || ''
+            return key === item.seqKey
+          }
+        } catch (_) {}
+        return false
+      }
+
       /** 在之前消息/文件预览里找被批注原文的源文本，用来显示相邻行。 */
       function replyContextSource(currentRow, item) {
         var raw = stripReplySourcePrefix(item && item.text)
@@ -4091,8 +4315,7 @@ window.__ModuleLoader__.load({
           }
         }
         if (item && typeof item.seqKey === 'string' && item.seqKey !== '') {
-          var anchor = document.querySelector('[data-chat-anchor-key="' + item.seqKey + '"]')
-          if (anchor === null) anchor = document.querySelector('[data-focus-anchor-key="' + item.seqKey + '"]')
+          var anchor = findAnchorByKey(item.seqKey)
           if (anchor !== null && allNormSpans(replyTextOf(anchor), raw).length > 0) return anchor
         }
         // 批注原文来自助手消息（文件预览在下面兜底）；不要误命中用户消息里
@@ -4101,11 +4324,12 @@ window.__ModuleLoader__.load({
         var idx = currentRow === null ? rows.length : rows.indexOf(currentRow)
         if (idx === -1) idx = rows.length
         for (var i = idx - 1; i >= 0; i--) {
-          if (allNormSpans(replyTextOf(rows[i]), raw).length > 0) return rows[i]
+          if (replyIsProcessRow(rows[i]) || replyIsReasoningRow(rows[i])) continue
+          if (replyFindRangeInRoot(rows[i], raw) !== null) return rows[i]
         }
         var roots = document.querySelectorAll(DOCUMENT_TEXT)
         for (var j = roots.length - 1; j >= 0; j--) {
-          if (allNormSpans(replyTextOf(roots[j]), raw).length > 0) return roots[j]
+          if (replyFindRangeInRoot(roots[j], raw) !== null) return roots[j]
         }
         return null
       }
@@ -4269,9 +4493,20 @@ window.__ModuleLoader__.load({
       function replyLocateSourceRange(currentRow, item) {
         var raw = stripReplySourcePrefix(item && item.text)
         if (raw === '') return { range: null, source: null }
+        var hasAnchors = item && (item.sourceUrl || item.seqKey || item.rowHead)
+        if (hasAnchors) {
+          try {
+            var anchored = locateQuote(raw, item)
+            if (anchored !== null && replyRangeMatchesAnchor(anchored, item)) {
+              return { range: anchored, source: annotationRootOf(anchored.commonAncestorContainer) }
+            }
+          } catch (_) {}
+        }
         var source = replyContextSource(currentRow, item)
         if (source !== null) {
-          var spans = allNormSpans(source.textContent || '', raw)
+          var found = replyFindRangeInRoot(source, raw)
+          if (found !== null) return { range: found.range, source: source }
+          var spans = allNormSpans(replyTextOf(source), raw)
           if (spans.length > 0) {
             return {
               range: rangeFromOffset(source, spans[0].start, spans[0].end - spans[0].start),
@@ -4281,7 +4516,7 @@ window.__ModuleLoader__.load({
         }
         try {
           var located = locateQuote(raw, item)
-          if (located !== null) {
+          if (located !== null && !replyRangeInDecoration(located)) {
             return { range: located, source: annotationRootOf(located.commonAncestorContainer) }
           }
         } catch (_) {}
@@ -4345,6 +4580,14 @@ window.__ModuleLoader__.load({
         } catch (_) {}
       }
 
+      var replyJumpVersion = 0
+      var replyJumpTimers = []
+      function cancelReplyJump() {
+        replyJumpVersion += 1
+        for (var i = 0; i < replyJumpTimers.length; i++) clearTimeout(replyJumpTimers[i])
+        replyJumpTimers.length = 0
+      }
+
       /** 跳到原消息里的被批注文字，并把它滚到会话视口中央。 */
       function jumpToReplySource(currentRow, item) {
         var loc = replyLocateSourceRange(currentRow, item)
@@ -4352,20 +4595,53 @@ window.__ModuleLoader__.load({
           showToast(t('reply.jumpMissing'))
           return false
         }
-        var rect = replyVisibleRect(loc.range)
         var target = replyNearestBlock(loc.range.startContainer, loc.source || document.body)
         if (target === null) target = loc.source
         if (target === null) target = loc.range.startContainer.parentElement
+        // 虚拟化聊天在滚动时会补挂历史行、调整锚点；一次 scrollTo 可能被宿主
+        // 的滚动校正拉回。这里先直接跳，再在随后几帧重新量位置补正，直到目标
+        // 真正落在视口中央（最多 ~1 秒），避免用户需要多次点击才到原文。
+        cancelReplyJump()
+        var version = replyJumpVersion
         var container = target !== null ? replyScrollContainer(target) : null
-        if (container !== null && rect !== null) {
-          var cr = container.getBoundingClientRect()
-          var delta = rect.top + (rect.bottom - rect.top) / 2 - (cr.top + cr.height / 2)
-          container.scrollTo({ top: Math.max(0, container.scrollTop + delta), behavior: 'smooth' })
-        } else if (rect !== null) {
-          var center = rect.top + (rect.bottom - rect.top) / 2
-          window.scrollTo({ top: Math.max(0, window.scrollY + center - window.innerHeight / 2), behavior: 'smooth' })
+        var flashed = false
+        function centerOnce() {
+          if (version !== replyJumpVersion) return true
+          if (!loc.range || !loc.range.startContainer || !loc.range.startContainer.isConnected) return true
+          var r = replyVisibleRect(loc.range)
+          if (r === null) return true
+          var width = r.right - r.left
+          if (width < 0) return true
+          if (container !== null) {
+            var cr = container.getBoundingClientRect()
+            var delta = r.top + (r.bottom - r.top) / 2 - (cr.top + cr.height / 2)
+            if (Math.abs(delta) <= 6) return true
+            container.scrollTop = Math.max(0, container.scrollTop + delta)
+          } else {
+            var delta2 = r.top + (r.bottom - r.top) / 2 - window.innerHeight / 2
+            if (Math.abs(delta2) <= 6) return true
+            window.scrollTo(0, Math.max(0, window.scrollY + delta2))
+          }
+          return false
         }
-        setTimeout(function () { replyFlashRange(loc.range) }, 420)
+        function finishJump() {
+          if (version !== replyJumpVersion || flashed) return
+          flashed = true
+          replyFlashRange(loc.range)
+        }
+        if (centerOnce()) finishJump()
+        else {
+          var delays = [60, 160, 320, 550, 800]
+          for (var di = 0; di < delays.length; di++) {
+            ;(function (delay, last) {
+              replyJumpTimers.push(setTimeout(function () {
+                if (version !== replyJumpVersion) return
+                var done = centerOnce()
+                if (done || last) finishJump()
+              }, delay))
+            })(delays[di], di === delays.length - 1)
+          }
+        }
         return true
       }
 
