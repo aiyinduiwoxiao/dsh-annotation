@@ -227,7 +227,7 @@ window.__ModuleLoader__.load({
         },
         prompt: {
           quick: '快速补全',
-          quickHint: '点击单字插入；点这里展开可滚动的组词候选',
+          quickHint: '点击插入单字；按住一个单字拖到另一个单字上，可连成词后一次插入',
         },
         settings: {
           title: '设置',
@@ -332,7 +332,7 @@ window.__ModuleLoader__.load({
         },
         prompt: {
           quick: 'Quick insert',
-          quickHint: 'Click a character to insert it; open this to see scrollable word candidates',
+          quickHint: 'Click to insert a character; press and drag onto another character to insert them joined',
         },
         settings: {
           title: 'Settings',
@@ -436,7 +436,7 @@ window.__ModuleLoader__.load({
         },
         prompt: {
           quick: 'Быстрая вставка',
-          quickHint: 'Нажмите на символ, чтобы вставить его; раскройте список слов ниже',
+          quickHint: 'Нажмите, чтобы вставить символ; перетащите на другой символ, чтобы вставить их вместе',
         },
         settings: {
           title: 'Настройки',
@@ -1558,7 +1558,6 @@ window.__ModuleLoader__.load({
         pendingNextSelection: null, // 框外动作中选中的下一段文字（Range，达到次数后用来开下一条）
         taSelection: null,   // 批注文本框上次的光标/选区（点麦克风失焦后仍按它插入）
         modeDraft: 'ask',    // 当前编辑批注的模式：ask | ok | yes
-        quickOpen: false,    // 快速补全的组词候选是否展开
         refs: null,          // 当前编辑框内的 DOM 引用（文本域/麦克风/状态行）
       }
 
@@ -2656,60 +2655,96 @@ window.__ModuleLoader__.load({
             if (e.key === 'Enter' && !e.shiftKey && !isImeKeyBlocked(e)) { e.preventDefault(); saveAnnotation() }
           })
           card.appendChild(ta)
-          // 快速补全：默认只显示单字按钮；展开后每字一列，列内可滚动选词。
+          // 快速补全：只保留 何 / 用 / 知 三个单字，点击依次插入，可自然组合成词。
           var quick = document.createElement('div')
           quick.className = 'dsh-ann-quick'
-          quick.style.cssText = 'margin-top:6px;'
-          var quickHead = document.createElement('div')
-          quickHead.style.cssText = 'display:flex;align-items:center;gap:5px;flex-wrap:wrap;'
-          var quickToggle = document.createElement('button')
-          quickToggle.type = 'button'
-          quickToggle.setAttribute('data-annotation-quick-toggle', '')
-          quickToggle.textContent = t('prompt.quick') + (ui.quickOpen ? ' ▾' : ' ▸')
-          quickToggle.title = t('prompt.quickHint')
-          quickToggle.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:2px 7px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;line-height:1.4;cursor:pointer;'
-          quickToggle.addEventListener('mousedown', function (e) { e.preventDefault() })
-          quickHead.appendChild(quickToggle)
-          function makeQuickButton(label, value, kind, style) {
-            var btn = document.createElement('button')
-            btn.type = 'button'
-            btn.textContent = label
-            btn.title = value
-            btn.setAttribute('data-annotation-quick-' + kind, value)
-            btn.style.cssText = style
-            btn.addEventListener('mousedown', function (e) { e.preventDefault() })
-            btn.addEventListener('click', function () { insertNoteText(value) })
-            return btn
-          }
-          var quickCharStyle = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:2px 6px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:1.4;cursor:pointer;'
-          var quickWordStyle = 'border:none;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;line-height:1.4;text-align:left;padding:2px 4px;border-radius:4px;cursor:pointer;white-space:nowrap;'
+          quick.style.cssText = 'display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px;user-select:none;'
+          var quickLabel = document.createElement('span')
+          var quickLabelBase = t('prompt.quick')
+          quickLabel.textContent = quickLabelBase
+          quickLabel.title = t('prompt.quickHint')
+          quickLabel.style.cssText = 'color:var(--dsw-alias-label-tertiary);font-size:12px;'
+          quick.appendChild(quickLabel)
+          var quickCharStyle = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:2px 6px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:1.4;cursor:pointer;touch-action:none;'
+          var quickButtons = []
+          var quickPath = []
+          var quickDragging = false
+          var quickSuppressClickUntil = 0
           for (var qci = 0; qci < QUICK_COMPLETIONS.length; qci++) {
-            quickHead.appendChild(makeQuickButton(QUICK_COMPLETIONS[qci].char, QUICK_COMPLETIONS[qci].char, 'char', quickCharStyle))
+            var quickBtn = document.createElement('button')
+            quickBtn.type = 'button'
+            quickBtn.textContent = QUICK_COMPLETIONS[qci]
+            quickBtn.title = t('prompt.quickHint')
+            quickBtn.setAttribute('data-annotation-quick-char', QUICK_COMPLETIONS[qci])
+            quickBtn.style.cssText = quickCharStyle
+            ;(function (ch, btn) {
+              btn.addEventListener('mousedown', function (e) { e.preventDefault() })
+              btn.addEventListener('pointerdown', function (e) { onQuickPointerDown(e, btn) })
+              btn.addEventListener('click', function () {
+                if (Date.now() < quickSuppressClickUntil) return
+                insertNoteText(ch)
+              })
+            })(QUICK_COMPLETIONS[qci], quickBtn)
+            quickButtons.push(quickBtn)
+            quick.appendChild(quickBtn)
           }
-          quick.appendChild(quickHead)
-          var quickPanel = document.createElement('div')
-          quickPanel.setAttribute('data-annotation-quick-panel', '')
-          quickPanel.style.cssText = 'display:' + (ui.quickOpen ? 'flex' : 'none') + ';gap:6px;margin-top:6px;'
-          for (var qcj = 0; qcj < QUICK_COMPLETIONS.length; qcj++) {
-            var quickComp = QUICK_COMPLETIONS[qcj]
-            var quickCol = document.createElement('div')
-            quickCol.style.cssText = 'flex:1;min-width:0;border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;overflow:hidden;'
-            var quickColHead = makeQuickButton(quickComp.char, quickComp.char, 'char', 'display:block;width:100%;border:none;border-bottom:1px solid var(--dsw-alias-border-inverted);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:1.5;padding:2px 4px;cursor:pointer;text-align:center;')
-            quickCol.appendChild(quickColHead)
-            var quickList = document.createElement('div')
-            quickList.style.cssText = 'display:flex;flex-direction:column;max-height:88px;overflow-y:auto;padding:2px;'
-            for (var qck = 0; qck < quickComp.words.length; qck++) {
-              quickList.appendChild(makeQuickButton(quickComp.words[qck], quickComp.words[qck], 'word', quickWordStyle))
+          function paintQuickPath() {
+            for (var i = 0; i < quickButtons.length; i++) {
+              var active = false
+              for (var j = 0; j < quickPath.length; j++) {
+                if (quickPath[j].btn === quickButtons[i]) { active = true; break }
+              }
+              quickButtons[i].style.outline = active ? '2px solid var(--dsw-alias-text-accent,#4c9aff)' : ''
+              quickButtons[i].style.outlineOffset = active ? '1px' : ''
             }
-            quickCol.appendChild(quickList)
-            quickPanel.appendChild(quickCol)
+            quickLabel.textContent = quickLabelBase + (quickPath.length > 0
+              ? '：' + quickPath.map(function (entry) { return entry.ch }).join('') : '')
           }
-          quickToggle.addEventListener('click', function () {
-            ui.quickOpen = !ui.quickOpen
-            quickPanel.style.display = ui.quickOpen ? 'flex' : 'none'
-            quickToggle.textContent = t('prompt.quick') + (ui.quickOpen ? ' ▾' : ' ▸')
-          })
-          quick.appendChild(quickPanel)
+          function addQuickPathButton(btn) {
+            if (quickPath.length > 0 && quickPath[quickPath.length - 1].btn === btn) return
+            quickPath.push({ btn: btn, ch: btn.getAttribute('data-annotation-quick-char') || '' })
+            paintQuickPath()
+          }
+          function quickButtonAtPoint(x, y) {
+            var hit = document.elementFromPoint(x, y)
+            if (hit === null || !hit.closest) return null
+            var btn = hit.closest('[data-annotation-quick-char]')
+            return btn !== null && quick.contains(btn) ? btn : null
+          }
+          function onQuickPointerMove(e) {
+            if (!quickDragging) return
+            var btn = quickButtonAtPoint(e.clientX, e.clientY)
+            if (btn !== null) addQuickPathButton(btn)
+          }
+          function endQuickDrag(commit) {
+            if (!quickDragging) return
+            quickDragging = false
+            document.removeEventListener('pointermove', onQuickPointerMove, true)
+            document.removeEventListener('pointerup', onQuickPointerUp, true)
+            document.removeEventListener('pointercancel', onQuickPointerCancel, true)
+            var text = quickPath.map(function (entry) { return entry.ch }).join('')
+            quickPath = []
+            paintQuickPath()
+            quickSuppressClickUntil = Date.now() + 150
+            if (commit && text !== '') insertNoteText(text)
+          }
+          function onQuickPointerUp(e) {
+            if (!quickDragging) return
+            if (e && e.preventDefault) e.preventDefault()
+            endQuickDrag(true)
+          }
+          function onQuickPointerCancel() { endQuickDrag(false) }
+          function onQuickPointerDown(e, btn) {
+            if (e.button !== undefined && e.button !== 0) return
+            if (quickDragging) return
+            if (e.preventDefault) e.preventDefault()
+            quickDragging = true
+            quickPath = []
+            addQuickPathButton(btn)
+            document.addEventListener('pointermove', onQuickPointerMove, true)
+            document.addEventListener('pointerup', onQuickPointerUp, true)
+            document.addEventListener('pointercancel', onQuickPointerCancel, true)
+          }
           card.appendChild(quick)
           var status = document.createElement('div')
           status.className = 'dsh-ann-voice-status'
@@ -3145,7 +3180,6 @@ window.__ModuleLoader__.load({
         ui.interacted = false
         ui.settingsOpen = false
         ui.modeDraft = settings.defaultMode
-        ui.quickOpen = false
         ui.outsideCount = 0
         ui.pendingNextSelection = null
         ui.taSelection = null
@@ -3168,7 +3202,6 @@ window.__ModuleLoader__.load({
         ui.interacted = false
         ui.settingsOpen = false
         ui.modeDraft = q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask'
-        ui.quickOpen = false
         ui.outsideCount = 0
         ui.pendingNextSelection = null
         ui.taSelection = null
@@ -3380,7 +3413,6 @@ window.__ModuleLoader__.load({
         ui.autoOpened = false
         ui.interacted = false
         ui.settingsOpen = false
-        ui.quickOpen = false
         ui.outsideCount = 0
         ui.pendingNextSelection = null
         ui.taSelection = null
@@ -3593,12 +3625,8 @@ window.__ModuleLoader__.load({
         return order[(idx + (dir > 0 ? 1 : -1) + order.length) % order.length]
       }
 
-      // 快速补全的候选字/词：单字默认，展开后每个字一列、可滚动选词。
-      var QUICK_COMPLETIONS = [
-        { char: '何', words: ['为何', '如何', '几何', '何必', '何况', '何时', '何处', '何以', '为何如此', '如何理解'] },
-        { char: '用', words: ['使用', '作用', '用途', '用法', '常用', '利用', '应用', '用于', '用处', '有用'] },
-        { char: '知', words: ['知道', '知识', '认知', '得知', '感知', '通知', '知悉', '未知', '须知', '可知'] },
-      ]
+      // 快速补全只保留这三个单字；点击依次插入，供用户自行组合（如 何用、何知）。
+      var QUICK_COMPLETIONS = ['何', '用', '知']
 
       function insertNoteText(text) {
         if (ui.mode !== 'editing' || typeof text !== 'string' || text === '') return

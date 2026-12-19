@@ -1,5 +1,5 @@
 diff --git a/client.js b/client.js
-index c8e0c23..ad64607 100644
+index c8e0c23..685951f 100644
 --- a/client.js
 +++ b/client.js
 @@ -25,6 +25,16 @@
@@ -63,7 +63,7 @@ index c8e0c23..ad64607 100644
 +        },
 +        prompt: {
 +          quick: '快速补全',
-+          quickHint: '点击单字插入；点这里展开可滚动的组词候选',
++          quickHint: '点击插入单字；按住一个单字拖到另一个单字上，可连成词后一次插入',
 +        },
 +        settings: {
 +          title: '设置',
@@ -152,7 +152,7 @@ index c8e0c23..ad64607 100644
 +        },
 +        prompt: {
 +          quick: 'Quick insert',
-+          quickHint: 'Click a character to insert it; open this to see scrollable word candidates',
++          quickHint: 'Click to insert a character; press and drag onto another character to insert them joined',
 +        },
 +        settings: {
 +          title: 'Settings',
@@ -241,7 +241,7 @@ index c8e0c23..ad64607 100644
 +        },
 +        prompt: {
 +          quick: 'Быстрая вставка',
-+          quickHint: 'Нажмите на символ, чтобы вставить его; раскройте список слов ниже',
++          quickHint: 'Нажмите, чтобы вставить символ; перетащите на другой символ, чтобы вставить их вместе',
 +        },
 +        settings: {
 +          title: 'Настройки',
@@ -610,7 +610,7 @@ index c8e0c23..ad64607 100644
  
        // ---------- 当前会话 id 的跨版本解析（覆盖 DSH 0.1.1 ~ 0.2.0-rc.2）----------
        // 优先级（自上而下，命中即返回）：
-@@ -1079,6 +1551,32 @@ window.__ModuleLoader__.load({
+@@ -1079,6 +1551,31 @@ window.__ModuleLoader__.load({
          lastKey: '',
          pendingAnchor: null,
          el: null,
@@ -621,7 +621,6 @@ index c8e0c23..ad64607 100644
 +        pendingNextSelection: null, // 框外动作中选中的下一段文字（Range，达到次数后用来开下一条）
 +        taSelection: null,   // 批注文本框上次的光标/选区（点麦克风失焦后仍按它插入）
 +        modeDraft: 'ask',    // 当前编辑批注的模式：ask | ok | yes
-+        quickOpen: false,    // 快速补全的组词候选是否展开
 +        refs: null,          // 当前编辑框内的 DOM 引用（文本域/麦克风/状态行）
 +      }
 +
@@ -643,7 +642,7 @@ index c8e0c23..ad64607 100644
        }
  
        function readPendingQuotes(sessionId) {
-@@ -1108,6 +1606,8 @@ window.__ModuleLoader__.load({
+@@ -1108,6 +1605,8 @@ window.__ModuleLoader__.load({
  
        var ignoreUntil = 0
        var settleTimer = null
@@ -652,7 +651,7 @@ index c8e0c23..ad64607 100644
  
        // ---------- IME 合成 latch（对齐官方 InputBar composingRef）----------
        // macOS / 豆包等：compositionend 之后才会到 keydown(Enter, isComposing=false,
-@@ -1167,6 +1667,472 @@ window.__ModuleLoader__.load({
+@@ -1167,6 +1666,472 @@ window.__ModuleLoader__.load({
          } catch (_) { /* toast 失败忽略 */ }
        }
  
@@ -1125,7 +1124,7 @@ index c8e0c23..ad64607 100644
        // ---------- 选区监听 ----------
        function selectionKey(sel) {
          if (sel === null || sel.rangeCount === 0) return ''
-@@ -1186,6 +2152,11 @@ window.__ModuleLoader__.load({
+@@ -1186,6 +2151,11 @@ window.__ModuleLoader__.load({
            clearSettle()
            return
          }
@@ -1137,7 +1136,7 @@ index c8e0c23..ad64607 100644
          var range = sel.getRangeAt(0)
          var anc = range.commonAncestorContainer
          var ancEl = anc instanceof Element ? anc : (anc && anc.parentElement)
-@@ -1236,13 +2207,19 @@ window.__ModuleLoader__.load({
+@@ -1236,13 +2206,19 @@ window.__ModuleLoader__.load({
              return
            }
            ui.lastKey = key
@@ -1159,7 +1158,7 @@ index c8e0c23..ad64607 100644
          }, 250)
        }
        document.addEventListener('selectionchange', onSelection)
-@@ -1255,12 +2232,81 @@ window.__ModuleLoader__.load({
+@@ -1255,12 +2231,81 @@ window.__ModuleLoader__.load({
        host.addEventListener('pointerdown', onHostPointerDown)
  
        function onDocPointerDown(e) {
@@ -1242,7 +1241,7 @@ index c8e0c23..ad64607 100644
        var anchorRaf = false
        var lostSince = 0
        var ANCHOR_LOST_MS = 1000
-@@ -1271,6 +2317,7 @@ window.__ModuleLoader__.load({
+@@ -1271,6 +2316,7 @@ window.__ModuleLoader__.load({
            anchorRaf = false
            if (ui.quotes.length > 0) renderMarkers()
            updateChip()
@@ -1250,7 +1249,7 @@ index c8e0c23..ad64607 100644
            if (ui.mode === 'editing' && ui.el !== null) positionEditor(ui.el, ui.pos.left, ui.pos.top)
            if (ui.mode !== 'actions' || ui.quote === '') return
            var rect = null
-@@ -1316,7 +2363,8 @@ window.__ModuleLoader__.load({
+@@ -1316,7 +2362,8 @@ window.__ModuleLoader__.load({
            if (el.closest('[data-composer-card]') || el.closest('[data-input-scroll]')
              || el.closest('[data-annotation-for-dsh]') || el.closest('[data-annotation-overlay]')
              || el.closest('[data-annotation-num-layer]')
@@ -1260,7 +1259,7 @@ index c8e0c23..ad64607 100644
              continue
            }
            return true
-@@ -1467,6 +2515,7 @@ window.__ModuleLoader__.load({
+@@ -1467,6 +2514,7 @@ window.__ModuleLoader__.load({
        function render() {
          host.textContent = ''
          ui.el = null
@@ -1268,7 +1267,7 @@ index c8e0c23..ad64607 100644
          if (ui.mode === 'actions') {
            var bar = document.createElement('div')
            bar.className = 'dsh-ann-bar'
-@@ -1487,6 +2536,7 @@ window.__ModuleLoader__.load({
+@@ -1487,6 +2535,7 @@ window.__ModuleLoader__.load({
            card.className = 'dsh-ann-card'
            card.style.left = ui.pos.left + 'px'
            card.style.top = ui.pos.top + 'px'
@@ -1276,7 +1275,7 @@ index c8e0c23..ad64607 100644
            ui.el = card
            var head = document.createElement('div')
            head.className = 'dsh-ann-card-head'
-@@ -1513,25 +2563,170 @@ window.__ModuleLoader__.load({
+@@ -1513,25 +2562,206 @@ window.__ModuleLoader__.load({
              headMain.appendChild(del)
            }
            head.appendChild(headMain)
@@ -1375,60 +1374,96 @@ index c8e0c23..ad64607 100644
              if (e.key === 'Enter' && !e.shiftKey && !isImeKeyBlocked(e)) { e.preventDefault(); saveAnnotation() }
            })
            card.appendChild(ta)
-+          // 快速补全：默认只显示单字按钮；展开后每字一列，列内可滚动选词。
++          // 快速补全：只保留 何 / 用 / 知 三个单字，点击依次插入，可自然组合成词。
 +          var quick = document.createElement('div')
 +          quick.className = 'dsh-ann-quick'
-+          quick.style.cssText = 'margin-top:6px;'
-+          var quickHead = document.createElement('div')
-+          quickHead.style.cssText = 'display:flex;align-items:center;gap:5px;flex-wrap:wrap;'
-+          var quickToggle = document.createElement('button')
-+          quickToggle.type = 'button'
-+          quickToggle.setAttribute('data-annotation-quick-toggle', '')
-+          quickToggle.textContent = t('prompt.quick') + (ui.quickOpen ? ' ▾' : ' ▸')
-+          quickToggle.title = t('prompt.quickHint')
-+          quickToggle.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:2px 7px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;line-height:1.4;cursor:pointer;'
-+          quickToggle.addEventListener('mousedown', function (e) { e.preventDefault() })
-+          quickHead.appendChild(quickToggle)
-+          function makeQuickButton(label, value, kind, style) {
-+            var btn = document.createElement('button')
-+            btn.type = 'button'
-+            btn.textContent = label
-+            btn.title = value
-+            btn.setAttribute('data-annotation-quick-' + kind, value)
-+            btn.style.cssText = style
-+            btn.addEventListener('mousedown', function (e) { e.preventDefault() })
-+            btn.addEventListener('click', function () { insertNoteText(value) })
-+            return btn
-+          }
-+          var quickCharStyle = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:2px 6px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:1.4;cursor:pointer;'
-+          var quickWordStyle = 'border:none;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;line-height:1.4;text-align:left;padding:2px 4px;border-radius:4px;cursor:pointer;white-space:nowrap;'
++          quick.style.cssText = 'display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px;user-select:none;'
++          var quickLabel = document.createElement('span')
++          var quickLabelBase = t('prompt.quick')
++          quickLabel.textContent = quickLabelBase
++          quickLabel.title = t('prompt.quickHint')
++          quickLabel.style.cssText = 'color:var(--dsw-alias-label-tertiary);font-size:12px;'
++          quick.appendChild(quickLabel)
++          var quickCharStyle = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:2px 6px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:1.4;cursor:pointer;touch-action:none;'
++          var quickButtons = []
++          var quickPath = []
++          var quickDragging = false
++          var quickSuppressClickUntil = 0
 +          for (var qci = 0; qci < QUICK_COMPLETIONS.length; qci++) {
-+            quickHead.appendChild(makeQuickButton(QUICK_COMPLETIONS[qci].char, QUICK_COMPLETIONS[qci].char, 'char', quickCharStyle))
++            var quickBtn = document.createElement('button')
++            quickBtn.type = 'button'
++            quickBtn.textContent = QUICK_COMPLETIONS[qci]
++            quickBtn.title = t('prompt.quickHint')
++            quickBtn.setAttribute('data-annotation-quick-char', QUICK_COMPLETIONS[qci])
++            quickBtn.style.cssText = quickCharStyle
++            ;(function (ch, btn) {
++              btn.addEventListener('mousedown', function (e) { e.preventDefault() })
++              btn.addEventListener('pointerdown', function (e) { onQuickPointerDown(e, btn) })
++              btn.addEventListener('click', function () {
++                if (Date.now() < quickSuppressClickUntil) return
++                insertNoteText(ch)
++              })
++            })(QUICK_COMPLETIONS[qci], quickBtn)
++            quickButtons.push(quickBtn)
++            quick.appendChild(quickBtn)
 +          }
-+          quick.appendChild(quickHead)
-+          var quickPanel = document.createElement('div')
-+          quickPanel.setAttribute('data-annotation-quick-panel', '')
-+          quickPanel.style.cssText = 'display:' + (ui.quickOpen ? 'flex' : 'none') + ';gap:6px;margin-top:6px;'
-+          for (var qcj = 0; qcj < QUICK_COMPLETIONS.length; qcj++) {
-+            var quickComp = QUICK_COMPLETIONS[qcj]
-+            var quickCol = document.createElement('div')
-+            quickCol.style.cssText = 'flex:1;min-width:0;border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;overflow:hidden;'
-+            var quickColHead = makeQuickButton(quickComp.char, quickComp.char, 'char', 'display:block;width:100%;border:none;border-bottom:1px solid var(--dsw-alias-border-inverted);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:1.5;padding:2px 4px;cursor:pointer;text-align:center;')
-+            quickCol.appendChild(quickColHead)
-+            var quickList = document.createElement('div')
-+            quickList.style.cssText = 'display:flex;flex-direction:column;max-height:88px;overflow-y:auto;padding:2px;'
-+            for (var qck = 0; qck < quickComp.words.length; qck++) {
-+              quickList.appendChild(makeQuickButton(quickComp.words[qck], quickComp.words[qck], 'word', quickWordStyle))
++          function paintQuickPath() {
++            for (var i = 0; i < quickButtons.length; i++) {
++              var active = false
++              for (var j = 0; j < quickPath.length; j++) {
++                if (quickPath[j].btn === quickButtons[i]) { active = true; break }
++              }
++              quickButtons[i].style.outline = active ? '2px solid var(--dsw-alias-text-accent,#4c9aff)' : ''
++              quickButtons[i].style.outlineOffset = active ? '1px' : ''
 +            }
-+            quickCol.appendChild(quickList)
-+            quickPanel.appendChild(quickCol)
++            quickLabel.textContent = quickLabelBase + (quickPath.length > 0
++              ? '：' + quickPath.map(function (entry) { return entry.ch }).join('') : '')
 +          }
-+          quickToggle.addEventListener('click', function () {
-+            ui.quickOpen = !ui.quickOpen
-+            quickPanel.style.display = ui.quickOpen ? 'flex' : 'none'
-+            quickToggle.textContent = t('prompt.quick') + (ui.quickOpen ? ' ▾' : ' ▸')
-+          })
-+          quick.appendChild(quickPanel)
++          function addQuickPathButton(btn) {
++            if (quickPath.length > 0 && quickPath[quickPath.length - 1].btn === btn) return
++            quickPath.push({ btn: btn, ch: btn.getAttribute('data-annotation-quick-char') || '' })
++            paintQuickPath()
++          }
++          function quickButtonAtPoint(x, y) {
++            var hit = document.elementFromPoint(x, y)
++            if (hit === null || !hit.closest) return null
++            var btn = hit.closest('[data-annotation-quick-char]')
++            return btn !== null && quick.contains(btn) ? btn : null
++          }
++          function onQuickPointerMove(e) {
++            if (!quickDragging) return
++            var btn = quickButtonAtPoint(e.clientX, e.clientY)
++            if (btn !== null) addQuickPathButton(btn)
++          }
++          function endQuickDrag(commit) {
++            if (!quickDragging) return
++            quickDragging = false
++            document.removeEventListener('pointermove', onQuickPointerMove, true)
++            document.removeEventListener('pointerup', onQuickPointerUp, true)
++            document.removeEventListener('pointercancel', onQuickPointerCancel, true)
++            var text = quickPath.map(function (entry) { return entry.ch }).join('')
++            quickPath = []
++            paintQuickPath()
++            quickSuppressClickUntil = Date.now() + 150
++            if (commit && text !== '') insertNoteText(text)
++          }
++          function onQuickPointerUp(e) {
++            if (!quickDragging) return
++            if (e && e.preventDefault) e.preventDefault()
++            endQuickDrag(true)
++          }
++          function onQuickPointerCancel() { endQuickDrag(false) }
++          function onQuickPointerDown(e, btn) {
++            if (e.button !== undefined && e.button !== 0) return
++            if (quickDragging) return
++            if (e.preventDefault) e.preventDefault()
++            quickDragging = true
++            quickPath = []
++            addQuickPathButton(btn)
++            document.addEventListener('pointermove', onQuickPointerMove, true)
++            document.addEventListener('pointerup', onQuickPointerUp, true)
++            document.addEventListener('pointercancel', onQuickPointerCancel, true)
++          }
 +          card.appendChild(quick)
 +          var status = document.createElement('div')
 +          status.className = 'dsh-ann-voice-status'
@@ -1449,7 +1484,7 @@ index c8e0c23..ad64607 100644
            var save = document.createElement('button')
            save.type = 'button'
            save.className = 'dsh-ann-action'
-@@ -1540,6 +2735,77 @@ window.__ModuleLoader__.load({
+@@ -1540,6 +2770,77 @@ window.__ModuleLoader__.load({
            save.addEventListener('click', saveAnnotation)
            row.appendChild(save)
            card.appendChild(row)
@@ -1527,7 +1562,7 @@ index c8e0c23..ad64607 100644
            if (ui.error !== null) {
              var err = document.createElement('div')
              err.className = 'dsh-ann-error'
-@@ -1547,8 +2813,14 @@ window.__ModuleLoader__.load({
+@@ -1547,8 +2848,14 @@ window.__ModuleLoader__.load({
              card.appendChild(err)
            }
            host.appendChild(card)
@@ -1544,7 +1579,7 @@ index c8e0c23..ad64607 100644
            requestAnimationFrame(function () {
              if (card.isConnected) positionEditor(card, ui.pos.left, ui.pos.top)
            })
-@@ -1608,13 +2880,14 @@ window.__ModuleLoader__.load({
+@@ -1608,13 +2915,14 @@ window.__ModuleLoader__.load({
        /** 按 CSS Modules local 名取宿主元素的可见矩形：类名形如 `wSkVaW_header`
         *  （哈希前缀随版本变），故认「以 _<local> 收尾的 class token」，
         *  headerActions / composerSeatInner 这类同前缀兄弟名不会被误认。 */
@@ -1560,7 +1595,7 @@ index c8e0c23..ad64607 100644
            var r = found[i].getBoundingClientRect()
            if (r.width <= 0 || r.height <= 0) continue
            if (r.bottom <= 0 || r.top >= window.innerHeight) continue
-@@ -1655,7 +2928,10 @@ window.__ModuleLoader__.load({
+@@ -1655,7 +2963,10 @@ window.__ModuleLoader__.load({
         *  侧边栏自己的头——故逐个矩形与会话列求交，完全在列外的直接丢弃。 */
        function hostHeaderRects() {
          var col = conversationColumnRange()
@@ -1572,7 +1607,7 @@ index c8e0c23..ad64607 100644
          if (col === null) return []
          var out = []
          for (var i = 0; i < rects.length; i++) {
-@@ -1860,23 +3136,43 @@ window.__ModuleLoader__.load({
+@@ -1860,23 +3171,41 @@ window.__ModuleLoader__.load({
          return anchor
        }
  
@@ -1586,7 +1621,6 @@ index c8e0c23..ad64607 100644
 +        ui.interacted = false
 +        ui.settingsOpen = false
 +        ui.modeDraft = settings.defaultMode
-+        ui.quickOpen = false
 +        ui.outsideCount = 0
 +        ui.pendingNextSelection = null
 +        ui.taSelection = null
@@ -1609,7 +1643,6 @@ index c8e0c23..ad64607 100644
 +        ui.interacted = false
 +        ui.settingsOpen = false
 +        ui.modeDraft = q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask'
-+        ui.quickOpen = false
 +        ui.outsideCount = 0
 +        ui.pendingNextSelection = null
 +        ui.taSelection = null
@@ -1617,7 +1650,7 @@ index c8e0c23..ad64607 100644
          ui.pendingAnchor = null
          var range = locateQuote(q.text, q)
          var rect = range !== null ? range.getBoundingClientRect() : null
-@@ -1887,18 +3183,35 @@ window.__ModuleLoader__.load({
+@@ -1887,18 +3216,35 @@ window.__ModuleLoader__.load({
        }
  
        /** 组装批注块；只有附带正文时才添加「提问：」分隔标记。 */
@@ -1655,7 +1688,7 @@ index c8e0c23..ad64607 100644
            + (hasQuestion ? '\n\n' + t('block.marker') : '')
        }
  
-@@ -1990,7 +3303,12 @@ window.__ModuleLoader__.load({
+@@ -1990,7 +3336,12 @@ window.__ModuleLoader__.load({
          })
        }
  
@@ -1669,7 +1702,7 @@ index c8e0c23..ad64607 100644
          var text = ui.quote
          if (text === '') { ui.error = t('error.noSelection'); render(); return }
          var note = ui.noteDraft.trim()
-@@ -1999,6 +3317,7 @@ window.__ModuleLoader__.load({
+@@ -1999,6 +3350,7 @@ window.__ModuleLoader__.load({
            for (var ei = 0; ei < ui.quotes.length; ei++) {
              if (ui.quotes[ei].id === ui.editingId) {
                ui.quotes[ei].note = note
@@ -1677,7 +1710,7 @@ index c8e0c23..ad64607 100644
                ui.editingId = null
                ui.pendingAnchor = null
                ui.noteDraft = ''
-@@ -2007,7 +3326,8 @@ window.__ModuleLoader__.load({
+@@ -2007,7 +3359,8 @@ window.__ModuleLoader__.load({
                closeToolbar()
                updateChip()
                renderMarkers()
@@ -1687,7 +1720,7 @@ index c8e0c23..ad64607 100644
                return
              }
            }
-@@ -2015,10 +3335,12 @@ window.__ModuleLoader__.load({
+@@ -2015,10 +3368,12 @@ window.__ModuleLoader__.load({
          }
          if (!ui.quotes.some(function (q) { return q.text === text && (q.sourceUrl || '') === (ui.pendingAnchor && ui.pendingAnchor.sourceUrl || '') })) {
            var a = ui.pendingAnchor || { range: null, seqKey: '', rowHead: '', textOffset: -1, ctxBefore: '', ctxAfter: '' }
@@ -1700,7 +1733,7 @@ index c8e0c23..ad64607 100644
              range: a.range,
              ...(a.sourceUrl ? { sourceUrl: a.sourceUrl, sourcePath: a.sourcePath } : {}),
              seqKey: a.seqKey,
-@@ -2026,6 +3348,7 @@ window.__ModuleLoader__.load({
+@@ -2026,6 +3381,7 @@ window.__ModuleLoader__.load({
              textOffset: a.textOffset,
              ctxBefore: a.ctxBefore,
              ctxAfter: a.ctxAfter,
@@ -1708,7 +1741,7 @@ index c8e0c23..ad64607 100644
            })
          }
          writeCurrentPendingQuotes()
-@@ -2035,7 +3358,8 @@ window.__ModuleLoader__.load({
+@@ -2035,7 +3391,8 @@ window.__ModuleLoader__.load({
          closeToolbar()
          updateChip()
          renderMarkers()
@@ -1718,7 +1751,7 @@ index c8e0c23..ad64607 100644
        }
  
        function removeQuote(id) {
-@@ -2050,8 +3374,17 @@ window.__ModuleLoader__.load({
+@@ -2050,8 +3407,16 @@ window.__ModuleLoader__.load({
  
        function closeToolbar() {
          if (ui.mode === 'closed') return
@@ -1728,7 +1761,6 @@ index c8e0c23..ad64607 100644
 +        ui.autoOpened = false
 +        ui.interacted = false
 +        ui.settingsOpen = false
-+        ui.quickOpen = false
 +        ui.outsideCount = 0
 +        ui.pendingNextSelection = null
 +        ui.taSelection = null
@@ -1736,7 +1768,7 @@ index c8e0c23..ad64607 100644
          ui.error = null
          ui.busy = false
          ui.lastKey = ''
-@@ -2072,12 +3405,22 @@ window.__ModuleLoader__.load({
+@@ -2072,12 +3437,22 @@ window.__ModuleLoader__.load({
        // 正在观看的面板——宿主 layout mutation 会高频触发 updateChip，面板刚显示
        // 就被抹掉（表现为「芯片显示内容后直接消失」）。
        var tipOwner = null
@@ -1759,7 +1791,7 @@ index c8e0c23..ad64607 100644
          tipLayer.textContent = ''
          tipLayer.appendChild(el)
          tipOwner = owner
-@@ -2117,6 +3460,7 @@ window.__ModuleLoader__.load({
+@@ -2117,6 +3492,7 @@ window.__ModuleLoader__.load({
  
        function updateChip() {
          if (ui.quotes.length === 0) {
@@ -1767,7 +1799,7 @@ index c8e0c23..ad64607 100644
            chipLayer.style.display = 'none'
            clearTip(chipLayer)
            return
-@@ -2229,11 +3573,153 @@ window.__ModuleLoader__.load({
+@@ -2229,11 +3605,149 @@ window.__ModuleLoader__.load({
        })
        chipLayer.addEventListener('mouseleave', function () { scheduleHide(chipLayer) })
  
@@ -1791,12 +1823,8 @@ index c8e0c23..ad64607 100644
 +        return order[(idx + (dir > 0 ? 1 : -1) + order.length) % order.length]
 +      }
 +
-+      // 快速补全的候选字/词：单字默认，展开后每个字一列、可滚动选词。
-+      var QUICK_COMPLETIONS = [
-+        { char: '何', words: ['为何', '如何', '几何', '何必', '何况', '何时', '何处', '何以', '为何如此', '如何理解'] },
-+        { char: '用', words: ['使用', '作用', '用途', '用法', '常用', '利用', '应用', '用于', '用处', '有用'] },
-+        { char: '知', words: ['知道', '知识', '认知', '得知', '感知', '通知', '知悉', '未知', '须知', '可知'] },
-+      ]
++      // 快速补全只保留这三个单字；点击依次插入，供用户自行组合（如 何用、何知）。
++      var QUICK_COMPLETIONS = ['何', '用', '知']
 +
 +      function insertNoteText(text) {
 +        if (ui.mode !== 'editing' || typeof text !== 'string' || text === '') return
@@ -1922,7 +1950,7 @@ index c8e0c23..ad64607 100644
          var head = document.createElement('div')
          head.style.cssText = 'font-weight:600;margin-bottom:6px;'
          head.textContent = t('tip.title', { n: ui.quotes.length })
-@@ -2243,23 +3729,23 @@ window.__ModuleLoader__.load({
+@@ -2243,23 +3757,23 @@ window.__ModuleLoader__.load({
            var item = document.createElement('div')
            item.style.cssText = 'padding:6px 0;border-top:1px solid var(--dsw-alias-border-strong,#444);'
            var num = document.createElement('span')
@@ -1950,7 +1978,7 @@ index c8e0c23..ad64607 100644
            ;(function (qid) {
              del.addEventListener('click', function (ev) {
                ev.stopPropagation()
-@@ -2269,37 +3755,48 @@ window.__ModuleLoader__.load({
+@@ -2269,37 +3783,48 @@ window.__ModuleLoader__.load({
            item.appendChild(del)
            el.appendChild(item)
          }
@@ -2021,7 +2049,7 @@ index c8e0c23..ad64607 100644
        }
  
        // ---------- 发送完成监听（草稿从有内容变空 → 清空批注集） ----------
-@@ -2324,7 +3821,15 @@ window.__ModuleLoader__.load({
+@@ -2324,7 +3849,15 @@ window.__ModuleLoader__.load({
              // 同时在刚发出的用户消息气泡上贴「N 条批注」标签。
              if (wasHad && d === '' && annotationAttached) {
                var sentItems = ui.quotes.map(function (q) {
@@ -2038,7 +2066,7 @@ index c8e0c23..ad64607 100644
                })
                ui.quotes = []
                annotationAttached = false
-@@ -2381,8 +3886,10 @@ window.__ModuleLoader__.load({
+@@ -2381,8 +3914,10 @@ window.__ModuleLoader__.load({
            // 纯批注用完整首尾文案识别，避免原文中的「提问：」被误当成正文分隔符。
            // 语言列表取自词典本身：多一种语言（ru）就自动多一条识别路径。
            var annotationOnly = Object.keys(STR).some(function (lang) {
@@ -2050,7 +2078,7 @@ index c8e0c23..ad64607 100644
            })
            if (annotationOnly) {
              nodes.forEach(function (node) { node.nodeValue = '' })
-@@ -2450,7 +3957,13 @@ window.__ModuleLoader__.load({
+@@ -2450,7 +3985,13 @@ window.__ModuleLoader__.load({
              var note = ''
              var nm = /\n\s*(?:批注：|Note:|Примечание:)\s*([\s\S]*)$/.exec(item)
              if (nm !== null) { note = nm[1].trim(); item = item.slice(0, nm.index) }
@@ -2065,7 +2093,7 @@ index c8e0c23..ad64607 100644
            }
            return out
          } catch (_) { return [] }
-@@ -2569,6 +4082,9 @@ window.__ModuleLoader__.load({
+@@ -2569,6 +4110,9 @@ window.__ModuleLoader__.load({
          for (var i = 0; i < rows.length; i++) {
            var el = rows[i]
            if (!isAssistantRow(el) && !isFocusAssistantRow(el)) continue
@@ -2075,7 +2103,7 @@ index c8e0c23..ad64607 100644
            // 新版 data-streaming 标记在 AssistantMarkdown 内部元素上（行元素
            // 本身没有）——必须查行内，否则流式输出途中就把「Annotation N：」
            // 替换成芯片，与 React 正在更新的文本节点冲突，整条回复可能渲染
-@@ -2585,6 +4101,19 @@ window.__ModuleLoader__.load({
+@@ -2585,6 +4129,19 @@ window.__ModuleLoader__.load({
        }
  
        /** 在行内所有文本节点中找「Annotation N：」（不区分大小写），替换为芯片。 */
@@ -2095,7 +2123,7 @@ index c8e0c23..ad64607 100644
        function decorateAnnotationLabels(row, items) {
          var re = /Annotation[\s\u200b\u200c\u200d\u00ad]*(\d+)[\s\u200b\u200c\u200d\u00ad]*[:：]?/gi
          // 先快照所有文本节点，再逐个处理：遍历中途修改树会让 TreeWalker
-@@ -2598,6 +4127,9 @@ window.__ModuleLoader__.load({
+@@ -2598,6 +4155,9 @@ window.__ModuleLoader__.load({
          for (var i = 0; i < nodes.length; i++) {
            n = nodes[i]
            if (n.parentNode === null) continue
@@ -2105,7 +2133,7 @@ index c8e0c23..ad64607 100644
            var v = n.nodeValue || ''
            re.lastIndex = 0
            if (!re.test(v)) continue
-@@ -2631,61 +4163,581 @@ window.__ModuleLoader__.load({
+@@ -2631,61 +4191,581 @@ window.__ModuleLoader__.load({
          // 匹配不到完整「Annotation N：」时静默：正文里出现 annotation 这个词
          // （模型自己的措辞、英文注解说明等）本来就不该产生任何日志。
          if (done > 0) {
@@ -2734,7 +2762,7 @@ index c8e0c23..ad64607 100644
          return chip
        }
  
-@@ -2764,6 +4816,7 @@ window.__ModuleLoader__.load({
+@@ -2764,6 +4844,7 @@ window.__ModuleLoader__.load({
          setLang(next)
          if (ui.mode !== 'closed') render()
          updateChip()
@@ -2742,7 +2770,7 @@ index c8e0c23..ad64607 100644
          // 打开的悬浮面板按新语言关闭（下次 hover 以新语言重建）。
          clearTip()
          var tags = document.querySelectorAll('[data-annotation-bubble-tag]')
-@@ -2828,12 +4881,21 @@ window.__ModuleLoader__.load({
+@@ -2828,12 +4909,21 @@ window.__ModuleLoader__.load({
        watchInputDraft()
        kickDecorate()
        updateChip()
@@ -2764,7 +2792,7 @@ index c8e0c23..ad64607 100644
          document.removeEventListener('keydown', onKeyDown, true)
          document.removeEventListener('pointermove', onTipPointerMove, true)
          document.removeEventListener('pointerdown', onSendPointerDown, true)
-@@ -2855,6 +4917,7 @@ window.__ModuleLoader__.load({
+@@ -2855,6 +4945,7 @@ window.__ModuleLoader__.load({
          if (composerObserver !== null) composerObserver.disconnect()
          chipLayer.remove()
          tipLayer.remove()
