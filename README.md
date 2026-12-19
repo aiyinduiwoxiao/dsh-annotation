@@ -57,6 +57,8 @@ Select any text in an assistant reply to annotate it (the annotation body may be
 > 5. **Process rows skipped, one-shot jump, and quick insert** (1.4.11-fork.16, 2026-12-19): DSH reasoning/process rows (`data-variant="think"` / `data-chat-group-part="reasoning"`) and inline details are no longer decorated as reply text; Jump to source prefers the saved annotation anchor, falls back to final-response blocks only (never reasoning/process or inline details), and re-centers for a short window until the target lands in the middle; the mode area uses the body font size and the wheel switches modes while hovered; the annotation box gains Quick insert — 何/用/知 single-character buttons by default, expanding into three scrollable word columns.
 >
 > 6. **Quick insert reduced to single characters with drag-combining** (1.4.11-fork.17, 2026-12-19): the word-list dropdown is removed; only 何, 用, and 知 remain. Click inserts one character; press one character, drag onto others, and release to insert the joined string at once (e.g. 何用, 何知). More characters and layout will be tuned later.
+>
+> 7. **Mode order** (1.4.11-fork.18, 2026-12-19): Yes and OK are not merged — Yes confirms the AI's understanding, OK adopts an AI option/proposal; the global rail and per-annotation buttons now run Ask → Yes → OK, and the wheel cycles in the same order.
 
 Form: official **bundle plugin** (`dsh.bundle` + a `dsh.client` declaration in package.json, injected into the browser via client-modules; the Node half is an empty implementation). **Zero core changes** — no DSH files are touched; `cordis.patch.yml` only inserts its own id once.
 
@@ -74,7 +76,7 @@ Sidebar file annotations (DSH 0.1.6-alpha.1): select plain text, Markdown, or co
 | Cross-turn collection | Any number of annotations accumulate across messages/turns, numbered from 1 |
 | "Annotations ×N" chip | Small chip beside the input box; hover shows every annotation, deletable individually |
 | Enter sends with your message | Annotation block + the question in the input box are sent to the model together (the model receives the full content) |
-| Annotation modes | Mark each annotation Ask / OK / Yes; a global default-mode rail sits left of the message column, overridable per annotation; the block carries `[ask]/[ok]/[yes]` tags; mode controls follow the body font size and switch modes on wheel while hovered |
+| Annotation modes | Mark each annotation Ask / Yes / OK (Yes comes before OK); a global default-mode rail sits left of the message column, overridable per annotation; the block carries `[ask]/[ok]/[yes]` tags; mode controls follow the body font size and switch modes on wheel while hovered |
 | Quick insert | Only the single characters 何/用/知 remain in the annotation box; click inserts one, while pressing and dragging across characters inserts the joined string at once |
 | Reply organization | Settings choose Auto / One by one / Overall; Auto uses overall when there are more than five annotations or any OK/Yes, otherwise one by one |
 | Hidden in your bubble | The annotation block is removed from your bubble's DOM the moment you send (before the browser paints), leaving an `annotated passage\|` chip before the question (hover for all items and the count); historical messages self-heal after a refresh |
@@ -180,6 +182,7 @@ npm run check   # build + syntax checks + tests
 
 | Version | Highlights |
 |---|---|
+| v1.4.11-fork.18 | Yes and OK stay separate; mode order becomes Ask → Yes → OK across the rail, annotation box, and wheel |
 | v1.4.11-fork.17 | Quick insert drops the word dropdown and keeps only 何/用/知; press and drag across characters to insert the joined string at once |
 | v1.4.11-fork.16 | Skip Annotation decoration in DSH reasoning/process rows; Jump to source prefers anchors and centers in one click; mode controls match body font size and switch on wheel; add Quick insert with scrollable word columns in the annotation box |
 | v1.4.11-fork.15 | Added Ask / OK / Yes annotation modes (global mode rail left of the body + per-annotation override) and reply organization options (Auto / One by one / Overall) |

@@ -2602,8 +2602,8 @@ window.__ModuleLoader__.load({
           }
           var modeDefs = [
             { key: 'ask', label: t('mode.ask'), hint: t('mode.askHint') },
-            { key: 'ok', label: t('mode.ok'), hint: t('mode.okHint') },
             { key: 'yes', label: t('mode.yes'), hint: t('mode.yesHint') },
+            { key: 'ok', label: t('mode.ok'), hint: t('mode.okHint') },
           ]
           for (var mi = 0; mi < modeDefs.length; mi++) {
             var modeBtn = document.createElement('button')
@@ -3619,7 +3619,7 @@ window.__ModuleLoader__.load({
       }
 
       function cycleModeKey(current, dir) {
-        var order = ['ask', 'ok', 'yes']
+        var order = ['ask', 'yes', 'ok']
         var idx = order.indexOf(current)
         if (idx < 0) idx = 0
         return order[(idx + (dir > 0 ? 1 : -1) + order.length) % order.length]
@@ -3681,7 +3681,7 @@ window.__ModuleLoader__.load({
       modeRailLabel.style.cssText = 'text-align:center;font-size:var(--dsh-content-font-size,14px);line-height:1.2;color:var(--dsw-alias-label-tertiary);padding:2px 0 1px;'
       modeRail.appendChild(modeRailLabel)
       var modeRailButtons = {}
-      var modeRailKeys = ['ask', 'ok', 'yes']
+      var modeRailKeys = ['ask', 'yes', 'ok']
       function paintModeRailButton(btn, active) {
         btn.style.background = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
         btn.style.color = active ? '#fff' : 'var(--dsw-alias-label-secondary)'
