@@ -215,6 +215,15 @@ window.__ModuleLoader__.load({
           delete: '删除这条批注',
         },
         common: { cancel: '取消' },
+        mode: {
+          label: '模式',
+          ask: '问',
+          ok: '好',
+          yes: '对',
+          askHint: '提问或要求解释',
+          okHint: '按选中的 AI 选项来（同意或采纳）',
+          yesHint: '确认 AI 的理解或说法',
+        },
         settings: {
           title: '设置',
           open: '批注设置',
@@ -232,6 +241,11 @@ window.__ModuleLoader__.load({
           selectionBehaviorHint: '拖选新文字可以和普通点击分开处理',
           selectionCount: '算一次框外点击（跟随上面的次数）',
           selectionSwitch: '立即保存当前并打开下一条',
+          replyOrganization: '回复组织',
+          replyOrganizationHint: '自动：批注多或含「好/对」时整体回答，否则逐条',
+          replyAuto: '自动',
+          replyPer: '逐条',
+          replyOverall: '整体',
         },
         voice: {
           start: '语音输入',
@@ -280,6 +294,9 @@ window.__ModuleLoader__.load({
           format: '请用「Annotation 1：…」到「Annotation {n}：…」的格式，逐条回应上面每一条批注，最后再回答我的问题。',
           headOnly: '我批注了以下内容，请逐条回应：',
           formatOnly: '请按「Annotation N：…」的格式，逐条回应以上批注。',
+          modeNote: '模式标记：[ask]=提问；[ok]=我选择或同意你给出的这个选项/方案；[yes]=我确认你的理解。对 [ok]/[yes] 只需简短确认并纳入结论，不要重新反问。',
+          formatOverall: '请先直接回答我的问题并给出统一结论，再按原文顺序处理批注；用彩色圆点+编号标出（保留「Annotation 1：」等字样），能合并的合并，避免为每条批注重写不同版本。',
+          formatOverallOnly: '请按整体方式回应以上批注：先给统一结论，再按原文顺序用编号逐处标明（保留「Annotation N：」字样），避免每条各写一个版本。',
           marker: '提问：',
         },
       },
@@ -298,6 +315,15 @@ window.__ModuleLoader__.load({
           delete: 'Delete this annotation',
         },
         common: { cancel: 'Cancel' },
+        mode: {
+          label: 'Mode',
+          ask: 'Ask',
+          ok: 'OK',
+          yes: 'Yes',
+          askHint: 'Ask or request an explanation',
+          okHint: 'Choose or approve the AI option/proposal',
+          yesHint: 'Confirm the AI understanding/statement',
+        },
         settings: {
           title: 'Settings',
           open: 'Annotation settings',
@@ -315,6 +341,11 @@ window.__ModuleLoader__.load({
           selectionBehaviorHint: 'Drag-selecting new text can be handled separately from a normal click',
           selectionCount: 'Count as one outside click (follow the count above)',
           selectionSwitch: 'Save now and open the next annotation',
+          replyOrganization: 'Reply organization',
+          replyOrganizationHint: 'Auto: overall when there are many annotations or any OK/Yes, otherwise one by one',
+          replyAuto: 'Auto',
+          replyPer: 'One by one',
+          replyOverall: 'Overall',
         },
         voice: {
           start: 'Voice input',
@@ -363,6 +394,9 @@ window.__ModuleLoader__.load({
           format: 'Please respond to each annotation in the format "Annotation 1: …" through "Annotation {n}: …", then answer my question.',
           headOnly: 'I annotated the following passages; please respond to each annotation:',
           formatOnly: 'Please respond to each annotation above in the format "Annotation N: …".',
+          modeNote: 'Mode tags: [ask] = question; [ok] = I choose or approve the option/proposal you offered; [yes] = I confirm your understanding. For [ok]/[yes], just briefly confirm and fold it into the conclusion; do not ask again.',
+          formatOverall: 'First answer my question directly and give one unified conclusion, then process the annotations in source order; mark each position with a colored dot + number (keep the "Annotation 1:" wording), merge when possible, and avoid producing conflicting versions per annotation.',
+          formatOverallOnly: 'Please respond to the annotations as one coherent answer: give a unified conclusion first, then mark each handling in source order with a numbered marker (keep the "Annotation N:" wording), avoiding separate conflicting versions for each.',
           marker: 'Ask:',
         },
       },
@@ -380,6 +414,15 @@ window.__ModuleLoader__.load({
           save: 'Сохранить аннотацию',
         },
         common: { cancel: 'Отмена' },
+        mode: {
+          label: 'Режим',
+          ask: 'Спросить',
+          ok: 'Хорошо',
+          yes: 'Да',
+          askHint: 'Задать вопрос или попросить объяснение',
+          okHint: 'Выбрать или одобрить вариант/предложение ИИ',
+          yesHint: 'Подтвердить понимание или утверждение ИИ',
+        },
         settings: {
           title: 'Настройки',
           open: 'Настройки аннотаций',
@@ -397,6 +440,11 @@ window.__ModuleLoader__.load({
           selectionBehaviorHint: 'Выделение нового текста можно обрабатывать отдельно от обычного нажатия',
           selectionCount: 'Считать одним нажатием вне окна (по счётчику выше)',
           selectionSwitch: 'Сразу сохранить и открыть следующую аннотацию',
+          replyOrganization: 'Организация ответа',
+          replyOrganizationHint: 'Авто: единый ответ, если аннотаций много или есть OK/Да; иначе по отдельности',
+          replyAuto: 'Авто',
+          replyPer: 'По отдельности',
+          replyOverall: 'Единый ответ',
         },
         voice: {
           start: 'Голосовой ввод',
@@ -453,6 +501,9 @@ window.__ModuleLoader__.load({
           format: 'Ответьте на каждую аннотацию в формате «Annotation 1: …» — «Annotation {n}: …», затем ответьте на мой вопрос.',
           headOnly: 'Я аннотировал следующие фрагменты — ответьте, пожалуйста, на каждую аннотацию:',
           formatOnly: 'Ответьте на каждую аннотацию выше в формате «Annotation N: …».',
+          modeNote: 'Метки режима: [ask] = вопрос; [ok] = я выбираю или одобряю предложенный вариант/решение; [yes] = я подтверждаю ваше понимание. Для [ok]/[yes] достаточно кратко подтвердить и включить в итог, не переспрашивать.',
+          formatOverall: 'Сначала напрямую ответьте на мой вопрос и дайте единый вывод, затем обработайте аннотации в порядке исходного текста; укажите каждую позицию цветной точкой + номером (сохраняя формат «Annotation 1:»), объединяйте, где возможно, и не создавайте противоречивые версии для каждой аннотации.',
+          formatOverallOnly: 'Ответьте на аннотации как на единое целое: сначала единый вывод, затем в порядке исходного текста отметьте обработку каждой позиции номером (сохраняя «Annotation N:»), не создавая отдельные противоречивые версии.',
           marker: 'Вопрос:',
         },
       },
@@ -1149,6 +1200,7 @@ window.__ModuleLoader__.load({
             ctxAfter: typeof q.ctxAfter === 'string' ? q.ctxAfter : '',
             context: (q.context !== null && typeof q.context === 'object'
               && typeof q.context.block === 'string') ? q.context : null,
+            mode: q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask',
           }
         })
       } catch (_) {
@@ -1169,6 +1221,7 @@ window.__ModuleLoader__.load({
           ctxBefore: q.ctxBefore || '',
           ctxAfter: q.ctxAfter || '',
           context: q.context || null,
+          mode: q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask',
         }
       }))
     }
@@ -1180,6 +1233,8 @@ window.__ModuleLoader__.load({
       autoVoice: true,
       outsideClicks: 2,
       selectionBehavior: 'count',
+      defaultMode: 'ask',
+      replyOrganization: 'auto',
     }
     function readSettings() {
       var out = {
@@ -1187,6 +1242,8 @@ window.__ModuleLoader__.load({
         autoVoice: DEFAULT_SETTINGS.autoVoice,
         outsideClicks: DEFAULT_SETTINGS.outsideClicks,
         selectionBehavior: DEFAULT_SETTINGS.selectionBehavior,
+        defaultMode: DEFAULT_SETTINGS.defaultMode,
+        replyOrganization: DEFAULT_SETTINGS.replyOrganization,
       }
       try {
         var raw = localStorage.getItem(SETTINGS_STORAGE_KEY)
@@ -1198,6 +1255,12 @@ window.__ModuleLoader__.load({
             if (parsed.outsideClicks === 1 || parsed.outsideClicks === 2) out.outsideClicks = parsed.outsideClicks
             if (parsed.selectionBehavior === 'count' || parsed.selectionBehavior === 'switch') {
               out.selectionBehavior = parsed.selectionBehavior
+            }
+            if (parsed.defaultMode === 'ask' || parsed.defaultMode === 'ok' || parsed.defaultMode === 'yes') {
+              out.defaultMode = parsed.defaultMode
+            }
+            if (parsed.replyOrganization === 'auto' || parsed.replyOrganization === 'per' || parsed.replyOrganization === 'overall') {
+              out.replyOrganization = parsed.replyOrganization
             }
           }
         }
@@ -1211,6 +1274,9 @@ window.__ModuleLoader__.load({
           autoVoice: settings.autoVoice === true,
           outsideClicks: settings.outsideClicks === 1 ? 1 : 2,
           selectionBehavior: settings.selectionBehavior === 'switch' ? 'switch' : 'count',
+          defaultMode: settings.defaultMode === 'ok' || settings.defaultMode === 'yes' ? settings.defaultMode : 'ask',
+          replyOrganization: settings.replyOrganization === 'per' || settings.replyOrganization === 'overall'
+            ? settings.replyOrganization : 'auto',
         }))
       } catch (_) { /* 忽略持久化失败 */ }
     }
@@ -1468,6 +1534,7 @@ window.__ModuleLoader__.load({
         outsideCount: 0,     // 本次编辑框已经发生的框外左键动作次数（用于“两下关闭”）
         pendingNextSelection: null, // 框外动作中选中的下一段文字（Range，达到次数后用来开下一条）
         taSelection: null,   // 批注文本框上次的光标/选区（点麦克风失焦后仍按它插入）
+        modeDraft: 'ask',    // 当前编辑批注的模式：ask | ok | yes
         refs: null,          // 当前编辑框内的 DOM 引用（文本域/麦克风/状态行）
       }
 
@@ -1656,6 +1723,10 @@ window.__ModuleLoader__.load({
           settings[key] = (value === 1 || value === '1') ? 1 : 2
         } else if (key === 'selectionBehavior') {
           settings[key] = value === 'switch' ? 'switch' : 'count'
+        } else if (key === 'defaultMode') {
+          settings[key] = value === 'ok' || value === 'yes' ? value : 'ask'
+        } else if (key === 'replyOrganization') {
+          settings[key] = value === 'per' || value === 'overall' ? value : 'auto'
         } else {
           return
         }
@@ -2142,12 +2213,14 @@ window.__ModuleLoader__.load({
           selectionPointerDown = true
           clearSettle()
         }
-        if (ui.mode === 'actions' && !host.contains(e.target) && !overlay.contains(e.target)) {
+        if (ui.mode === 'actions' && !host.contains(e.target) && !overlay.contains(e.target)
+          && !(modeRail && modeRail.contains(e.target))) {
           closeToolbar()
           return
         }
         if (ui.mode === 'editing') {
           var inside = host.contains(e.target) || overlay.contains(e.target) || numLayer.contains(e.target)
+            || (modeRail && modeRail.contains(e.target))
           if (!inside) {
             if (pointerButton === 2) {
               // 右键取消当前批注；不阻止浏览器原生右键菜单。
@@ -2220,6 +2293,7 @@ window.__ModuleLoader__.load({
           anchorRaf = false
           if (ui.quotes.length > 0) renderMarkers()
           updateChip()
+          updateModeRail()
           if (ui.mode === 'editing' && ui.el !== null) positionEditor(ui.el, ui.pos.left, ui.pos.top)
           if (ui.mode !== 'actions' || ui.quote === '') return
           var rect = null
@@ -2265,7 +2339,8 @@ window.__ModuleLoader__.load({
           if (el.closest('[data-composer-card]') || el.closest('[data-input-scroll]')
             || el.closest('[data-annotation-for-dsh]') || el.closest('[data-annotation-overlay]')
             || el.closest('[data-annotation-num-layer]')
-            || el.closest('[data-annotation-chip]') || el.closest('[data-annotation-tip-layer]')) {
+            || el.closest('[data-annotation-chip]') || el.closest('[data-annotation-tip-layer]')
+            || el.closest('[data-annotation-mode-rail]')) {
             continue
           }
           return true
@@ -2480,6 +2555,53 @@ window.__ModuleLoader__.load({
           quote.textContent = truncate(quoteWithSource({ text: ui.quote, sourcePath: ui.source && ui.source.sourcePath }), 200)
           quote.title = quoteWithSource({ text: ui.quote, sourcePath: ui.source && ui.source.sourcePath })
           card.appendChild(quote)
+          // 每条批注的语义模式；全局默认值由正文左侧的模式栏控制。
+          var modeRow = document.createElement('div')
+          modeRow.className = 'dsh-ann-mode-row'
+          modeRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;'
+          var modeLabel = document.createElement('span')
+          modeLabel.style.cssText = 'color:var(--dsw-alias-label-tertiary);font-size:11px;'
+          modeLabel.textContent = t('mode.label')
+          modeRow.appendChild(modeLabel)
+          var modeButtons = {}
+          function paintModeButton(btn, active) {
+            btn.style.background = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
+            btn.style.color = active ? '#fff' : 'var(--dsw-alias-label-secondary)'
+            btn.style.borderColor = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'var(--dsw-alias-border-inverted)'
+          }
+          function refreshModeButtons() {
+            for (var modeKey in modeButtons) {
+              if (Object.prototype.hasOwnProperty.call(modeButtons, modeKey)) {
+                paintModeButton(modeButtons[modeKey], modeKey === ui.modeDraft)
+              }
+            }
+          }
+          var modeDefs = [
+            { key: 'ask', label: t('mode.ask'), hint: t('mode.askHint') },
+            { key: 'ok', label: t('mode.ok'), hint: t('mode.okHint') },
+            { key: 'yes', label: t('mode.yes'), hint: t('mode.yesHint') },
+          ]
+          for (var mi = 0; mi < modeDefs.length; mi++) {
+            var modeBtn = document.createElement('button')
+            modeBtn.type = 'button'
+            modeBtn.textContent = modeDefs[mi].label
+            modeBtn.title = modeDefs[mi].hint
+            modeBtn.setAttribute('aria-label', modeDefs[mi].hint)
+            modeBtn.setAttribute('data-annotation-mode', modeDefs[mi].key)
+            modeBtn.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:2px 8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:11px;line-height:18px;cursor:pointer;'
+            ;(function (key) {
+              modeBtn.addEventListener('click', function () {
+                ui.modeDraft = key
+                ui.interacted = true
+                refreshModeButtons()
+                if (typeof updateModeRail === 'function') updateModeRail()
+              })
+            })(modeDefs[mi].key)
+            modeButtons[modeDefs[mi].key] = modeBtn
+            modeRow.appendChild(modeBtn)
+          }
+          refreshModeButtons()
+          card.appendChild(modeRow)
           var ta = document.createElement('textarea')
           ta.className = 'dsh-ann-input'
           ta.placeholder = t('edit.placeholder')
@@ -2589,6 +2711,11 @@ window.__ModuleLoader__.load({
             panel.appendChild(addSelect('selectionBehavior', t('settings.selectionBehavior'), t('settings.selectionBehaviorHint'), [
               { value: 'count', label: t('settings.selectionCount') },
               { value: 'switch', label: t('settings.selectionSwitch') },
+            ]))
+            panel.appendChild(addSelect('replyOrganization', t('settings.replyOrganization'), t('settings.replyOrganizationHint'), [
+              { value: 'auto', label: t('settings.replyAuto') },
+              { value: 'per', label: t('settings.replyPer') },
+              { value: 'overall', label: t('settings.replyOverall') },
             ]))
             var availability = document.createElement('div')
             availability.className = 'dsh-ann-setting-hint'
@@ -2934,6 +3061,7 @@ window.__ModuleLoader__.load({
         ui.autoOpened = autoOpened === true
         ui.interacted = false
         ui.settingsOpen = false
+        ui.modeDraft = settings.defaultMode
         ui.outsideCount = 0
         ui.pendingNextSelection = null
         ui.taSelection = null
@@ -2955,6 +3083,7 @@ window.__ModuleLoader__.load({
         ui.autoOpened = false
         ui.interacted = false
         ui.settingsOpen = false
+        ui.modeDraft = q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask'
         ui.outsideCount = 0
         ui.pendingNextSelection = null
         ui.taSelection = null
@@ -2969,18 +3098,35 @@ window.__ModuleLoader__.load({
       }
 
       /** 组装批注块；只有附带正文时才添加「提问：」分隔标记。 */
+      function resolveReplyOrganization() {
+        if (settings.replyOrganization === 'per' || settings.replyOrganization === 'overall') {
+          return settings.replyOrganization
+        }
+        var hasDecision = false
+        for (var i = 0; i < ui.quotes.length; i++) {
+          if (ui.quotes[i].mode === 'ok' || ui.quotes[i].mode === 'yes') { hasDecision = true; break }
+        }
+        return (hasDecision || ui.quotes.length > 5) ? 'overall' : 'per'
+      }
+
       function buildBlock(hasQuestion) {
         var n = ui.quotes.length
         var parts = ui.quotes.map(function (q, i) {
-          var s = (i + 1) + '. ' + quoteWithSource(q).replace(/\n/g, '\n   ')
+          var mode = q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask'
+          var s = (i + 1) + '. [' + mode + '] ' + quoteWithSource(q).replace(/\n/g, '\n   ')
           if (q.note !== undefined && q.note.trim() !== '') {
             s += '\n   ' + t('block.notePrefix') + q.note.replace(/\n/g, '\n    ')
           }
           return s
         })
+        var organization = resolveReplyOrganization()
+        var formatKey = hasQuestion
+          ? (organization === 'overall' ? 'block.formatOverall' : 'block.format')
+          : (organization === 'overall' ? 'block.formatOverallOnly' : 'block.formatOnly')
         return t(hasQuestion ? 'block.head' : 'block.headOnly', { n: n }) + '\n\n'
           + parts.join('\n\n')
-          + '\n\n' + t(hasQuestion ? 'block.format' : 'block.formatOnly', { n: n })
+          + '\n\n' + t('block.modeNote')
+          + '\n\n' + t(formatKey, { n: n })
           + (hasQuestion ? '\n\n' + t('block.marker') : '')
       }
 
@@ -3086,6 +3232,7 @@ window.__ModuleLoader__.load({
           for (var ei = 0; ei < ui.quotes.length; ei++) {
             if (ui.quotes[ei].id === ui.editingId) {
               ui.quotes[ei].note = note
+              ui.quotes[ei].mode = ui.modeDraft === 'ok' || ui.modeDraft === 'yes' ? ui.modeDraft : 'ask'
               ui.editingId = null
               ui.pendingAnchor = null
               ui.noteDraft = ''
@@ -3108,6 +3255,7 @@ window.__ModuleLoader__.load({
             id: 'q-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
             text: text,
             note: note,
+            mode: ui.modeDraft === 'ok' || ui.modeDraft === 'yes' ? ui.modeDraft : 'ask',
             range: a.range,
             ...(a.sourceUrl ? { sourceUrl: a.sourceUrl, sourcePath: a.sourcePath } : {}),
             seqKey: a.seqKey,
@@ -3352,6 +3500,86 @@ window.__ModuleLoader__.load({
         return best
       }
 
+      // ---------- 全局模式栏（正文左侧） ----------
+      var modeRail = document.createElement('div')
+      modeRail.setAttribute('data-annotation-mode-rail', '')
+      modeRail.setAttribute('role', 'group')
+      modeRail.style.cssText = 'position:fixed;z-index:1150;display:none;flex-direction:column;align-items:stretch;gap:3px;padding:4px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:11px;opacity:.82;'
+      var modeRailLabel = document.createElement('div')
+      modeRailLabel.style.cssText = 'text-align:center;font-size:10px;line-height:1;color:var(--dsw-alias-label-tertiary);padding:2px 0 1px;'
+      modeRail.appendChild(modeRailLabel)
+      var modeRailButtons = {}
+      var modeRailKeys = ['ask', 'ok', 'yes']
+      function paintModeRailButton(btn, active) {
+        btn.style.background = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
+        btn.style.color = active ? '#fff' : 'var(--dsw-alias-label-secondary)'
+        btn.style.borderColor = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'var(--dsw-alias-border-inverted)'
+      }
+      for (var mri = 0; mri < modeRailKeys.length; mri++) {
+        ;(function (key) {
+          var btn = document.createElement('button')
+          btn.type = 'button'
+          btn.setAttribute('data-annotation-rail-mode', key)
+          btn.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:3px 6px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:11px;line-height:16px;cursor:pointer;'
+          btn.addEventListener('click', function () {
+            updateSetting('defaultMode', key)
+            if (ui.mode === 'editing') {
+              ui.modeDraft = key
+              var localButtons = host.querySelectorAll('[data-annotation-mode]')
+              for (var b = 0; b < localButtons.length; b++) {
+                var isActive = localButtons[b].getAttribute('data-annotation-mode') === key
+                localButtons[b].style.background = isActive ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
+                localButtons[b].style.color = isActive ? '#fff' : 'var(--dsw-alias-label-secondary)'
+                localButtons[b].style.borderColor = isActive ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'var(--dsw-alias-border-inverted)'
+              }
+            }
+            updateModeRail()
+          })
+          modeRailButtons[key] = btn
+          modeRail.appendChild(btn)
+        })(modeRailKeys[mri])
+      }
+      document.body.appendChild(modeRail)
+
+      function updateModeRail() {
+        if (!modeRail) return
+        modeRailLabel.textContent = t('mode.label')
+        modeRail.setAttribute('aria-label', t('mode.label'))
+        for (var i = 0; i < modeRailKeys.length; i++) {
+          var key = modeRailKeys[i]
+          var btn = modeRailButtons[key]
+          if (btn === undefined) continue
+          btn.textContent = t('mode.' + key)
+          btn.title = t('mode.' + key + 'Hint')
+          btn.setAttribute('aria-label', t('mode.' + key + 'Hint'))
+          paintModeRailButton(btn, settings.defaultMode === key)
+        }
+        var content = bodyContentRect()
+        if (content === null) {
+          modeRail.style.display = 'none'
+          return
+        }
+        modeRail.style.visibility = 'hidden'
+        modeRail.style.display = 'flex'
+        var railWidth = modeRail.offsetWidth || 34
+        var left = content.left - railWidth - 12
+        if (left < 8) {
+          modeRail.style.display = 'none'
+          modeRail.style.visibility = ''
+          return
+        }
+        var railHeight = modeRail.offsetHeight || 96
+        var scroller = document.querySelector('[data-conversation-scroll]')
+        var mid = window.innerHeight / 2
+        if (scroller !== null) {
+          var sr = scroller.getBoundingClientRect()
+          if (sr.height > 0) mid = sr.top + sr.height / 2
+        }
+        modeRail.style.left = Math.round(left) + 'px'
+        modeRail.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - railHeight - 8, mid - railHeight / 2))) + 'px'
+        modeRail.style.visibility = ''
+      }
+
       function showChipTip() {
         if (ui.quotes.length === 0) return
         var el = document.createElement('div')
@@ -3464,6 +3692,7 @@ window.__ModuleLoader__.load({
                   textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
                   ctxBefore: q.ctxBefore || '', ctxAfter: q.ctxAfter || '',
                   context: q.context || null,
+                  mode: q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask',
                   ...(q.sourceUrl ? { sourceUrl: q.sourceUrl, sourcePath: q.sourcePath } : {}),
                 }
               })
@@ -3522,8 +3751,10 @@ window.__ModuleLoader__.load({
           // 纯批注用完整首尾文案识别，避免原文中的「提问：」被误当成正文分隔符。
           // 语言列表取自词典本身：多一种语言（ru）就自动多一条识别路径。
           var annotationOnly = Object.keys(STR).some(function (lang) {
+            var tail = full.trimEnd()
             return full.indexOf(dictVal(lang, 'block.headOnly')) === 0
-              && full.trimEnd().endsWith(dictVal(lang, 'block.formatOnly'))
+              && (tail.endsWith(dictVal(lang, 'block.formatOnly'))
+                || tail.endsWith(dictVal(lang, 'block.formatOverallOnly')))
           })
           if (annotationOnly) {
             nodes.forEach(function (node) { node.nodeValue = '' })
@@ -3591,7 +3822,13 @@ window.__ModuleLoader__.load({
             var note = ''
             var nm = /\n\s*(?:批注：|Note:|Примечание:)\s*([\s\S]*)$/.exec(item)
             if (nm !== null) { note = nm[1].trim(); item = item.slice(0, nm.index) }
-            out.push({ text: item.replace(/\n   /g, '\n').trim(), note: note })
+            var mode = 'ask'
+            var mt = /^\[(ask|ok|yes)\]\s*/i.exec(item)
+            if (mt !== null) {
+              mode = mt[1].toLowerCase()
+              item = item.slice(mt[0].length)
+            }
+            out.push({ text: item.replace(/\n   /g, '\n').trim(), note: note, mode: mode })
           }
           return out
         } catch (_) { return [] }
@@ -4342,6 +4579,7 @@ window.__ModuleLoader__.load({
         setLang(next)
         if (ui.mode !== 'closed') render()
         updateChip()
+        updateModeRail()
         // 打开的悬浮面板按新语言关闭（下次 hover 以新语言重建）。
         clearTip()
         var tags = document.querySelectorAll('[data-annotation-bubble-tag]')
@@ -4409,6 +4647,7 @@ window.__ModuleLoader__.load({
       watchInputDraft()
       kickDecorate()
       updateChip()
+      updateModeRail()
 
       // ---------- 清理 ----------
       return function () {
@@ -4444,6 +4683,7 @@ window.__ModuleLoader__.load({
         if (composerObserver !== null) composerObserver.disconnect()
         chipLayer.remove()
         tipLayer.remove()
+        modeRail.remove()
         host.remove()
         overlay.remove()
         numLayer.remove()

@@ -1,5 +1,5 @@
 diff --git a/client.js b/client.js
-index c8e0c23..a9632ce 100644
+index c8e0c23..25572e7 100644
 --- a/client.js
 +++ b/client.js
 @@ -25,6 +25,16 @@
@@ -47,10 +47,19 @@ index c8e0c23..a9632ce 100644
          '.dsh-ann-error { color: var(--dsw-alias-state-error-primary, #ff7a7a);',
          '  font-size: 12px; margin-top: 8px; word-break: break-word; }',
          '.dsh-ann-hl { position: fixed; z-index: 900; background: rgba(255, 195, 0, .15);',
-@@ -184,6 +215,44 @@ window.__ModuleLoader__.load({
+@@ -184,6 +215,58 @@ window.__ModuleLoader__.load({
            delete: '删除这条批注',
          },
          common: { cancel: '取消' },
++        mode: {
++          label: '模式',
++          ask: '问',
++          ok: '好',
++          yes: '对',
++          askHint: '提问或要求解释',
++          okHint: '按选中的 AI 选项来（同意或采纳）',
++          yesHint: '确认 AI 的理解或说法',
++        },
 +        settings: {
 +          title: '设置',
 +          open: '批注设置',
@@ -68,6 +77,11 @@ index c8e0c23..a9632ce 100644
 +          selectionBehaviorHint: '拖选新文字可以和普通点击分开处理',
 +          selectionCount: '算一次框外点击（跟随上面的次数）',
 +          selectionSwitch: '立即保存当前并打开下一条',
++          replyOrganization: '回复组织',
++          replyOrganizationHint: '自动：批注多或含「好/对」时整体回答，否则逐条',
++          replyAuto: '自动',
++          replyPer: '逐条',
++          replyOverall: '整体',
 +        },
 +        voice: {
 +          start: '语音输入',
@@ -92,7 +106,7 @@ index c8e0c23..a9632ce 100644
          error: { noSelection: '没有选中的内容' },
          chip: { count: '条批注' },
          tip: { title: '批注（{n} 条）', notePrefix: '批注：', del: '删' },
-@@ -191,6 +260,14 @@ window.__ModuleLoader__.load({
+@@ -191,6 +274,14 @@ window.__ModuleLoader__.load({
          reply: {
            headWithQuote: '批注 {n} 的原文',
            notePrefix: '你的批注：',
@@ -107,10 +121,29 @@ index c8e0c23..a9632ce 100644
          },
          toast: {
            attachFail: '批注拼稿失败，消息将不带批注发送：',
-@@ -221,6 +298,44 @@ window.__ModuleLoader__.load({
+@@ -203,6 +294,9 @@ window.__ModuleLoader__.load({
+           format: '请用「Annotation 1：…」到「Annotation {n}：…」的格式，逐条回应上面每一条批注，最后再回答我的问题。',
+           headOnly: '我批注了以下内容，请逐条回应：',
+           formatOnly: '请按「Annotation N：…」的格式，逐条回应以上批注。',
++          modeNote: '模式标记：[ask]=提问；[ok]=我选择或同意你给出的这个选项/方案；[yes]=我确认你的理解。对 [ok]/[yes] 只需简短确认并纳入结论，不要重新反问。',
++          formatOverall: '请先直接回答我的问题并给出统一结论，再按原文顺序处理批注；用彩色圆点+编号标出（保留「Annotation 1：」等字样），能合并的合并，避免为每条批注重写不同版本。',
++          formatOverallOnly: '请按整体方式回应以上批注：先给统一结论，再按原文顺序用编号逐处标明（保留「Annotation N：」字样），避免每条各写一个版本。',
+           marker: '提问：',
+         },
+       },
+@@ -221,6 +315,58 @@ window.__ModuleLoader__.load({
            delete: 'Delete this annotation',
          },
          common: { cancel: 'Cancel' },
++        mode: {
++          label: 'Mode',
++          ask: 'Ask',
++          ok: 'OK',
++          yes: 'Yes',
++          askHint: 'Ask or request an explanation',
++          okHint: 'Choose or approve the AI option/proposal',
++          yesHint: 'Confirm the AI understanding/statement',
++        },
 +        settings: {
 +          title: 'Settings',
 +          open: 'Annotation settings',
@@ -128,6 +161,11 @@ index c8e0c23..a9632ce 100644
 +          selectionBehaviorHint: 'Drag-selecting new text can be handled separately from a normal click',
 +          selectionCount: 'Count as one outside click (follow the count above)',
 +          selectionSwitch: 'Save now and open the next annotation',
++          replyOrganization: 'Reply organization',
++          replyOrganizationHint: 'Auto: overall when there are many annotations or any OK/Yes, otherwise one by one',
++          replyAuto: 'Auto',
++          replyPer: 'One by one',
++          replyOverall: 'Overall',
 +        },
 +        voice: {
 +          start: 'Voice input',
@@ -152,7 +190,7 @@ index c8e0c23..a9632ce 100644
          error: { noSelection: 'No text selected' },
          chip: { count: ' annotation(s)' },
          tip: { title: 'Annotations ({n})', notePrefix: 'Note: ', del: 'Del' },
-@@ -228,6 +343,14 @@ window.__ModuleLoader__.load({
+@@ -228,6 +374,14 @@ window.__ModuleLoader__.load({
          reply: {
            headWithQuote: 'Source of annotation {n}',
            notePrefix: 'Your note: ',
@@ -167,10 +205,29 @@ index c8e0c23..a9632ce 100644
          },
          toast: {
            attachFail: 'Failed to attach annotations; the message will be sent without them: ',
-@@ -257,6 +380,44 @@ window.__ModuleLoader__.load({
+@@ -240,6 +394,9 @@ window.__ModuleLoader__.load({
+           format: 'Please respond to each annotation in the format "Annotation 1: …" through "Annotation {n}: …", then answer my question.',
+           headOnly: 'I annotated the following passages; please respond to each annotation:',
+           formatOnly: 'Please respond to each annotation above in the format "Annotation N: …".',
++          modeNote: 'Mode tags: [ask] = question; [ok] = I choose or approve the option/proposal you offered; [yes] = I confirm your understanding. For [ok]/[yes], just briefly confirm and fold it into the conclusion; do not ask again.',
++          formatOverall: 'First answer my question directly and give one unified conclusion, then process the annotations in source order; mark each position with a colored dot + number (keep the "Annotation 1:" wording), merge when possible, and avoid producing conflicting versions per annotation.',
++          formatOverallOnly: 'Please respond to the annotations as one coherent answer: give a unified conclusion first, then mark each handling in source order with a numbered marker (keep the "Annotation N:" wording), avoiding separate conflicting versions for each.',
+           marker: 'Ask:',
+         },
+       },
+@@ -257,6 +414,58 @@ window.__ModuleLoader__.load({
            save: 'Сохранить аннотацию',
          },
          common: { cancel: 'Отмена' },
++        mode: {
++          label: 'Режим',
++          ask: 'Спросить',
++          ok: 'Хорошо',
++          yes: 'Да',
++          askHint: 'Задать вопрос или попросить объяснение',
++          okHint: 'Выбрать или одобрить вариант/предложение ИИ',
++          yesHint: 'Подтвердить понимание или утверждение ИИ',
++        },
 +        settings: {
 +          title: 'Настройки',
 +          open: 'Настройки аннотаций',
@@ -188,6 +245,11 @@ index c8e0c23..a9632ce 100644
 +          selectionBehaviorHint: 'Выделение нового текста можно обрабатывать отдельно от обычного нажатия',
 +          selectionCount: 'Считать одним нажатием вне окна (по счётчику выше)',
 +          selectionSwitch: 'Сразу сохранить и открыть следующую аннотацию',
++          replyOrganization: 'Организация ответа',
++          replyOrganizationHint: 'Авто: единый ответ, если аннотаций много или есть OK/Да; иначе по отдельности',
++          replyAuto: 'Авто',
++          replyPer: 'По отдельности',
++          replyOverall: 'Единый ответ',
 +        },
 +        voice: {
 +          start: 'Голосовой ввод',
@@ -212,7 +274,7 @@ index c8e0c23..a9632ce 100644
          error: { noSelection: 'Текст не выделен' },
          // Три формы через «|» — их выбирает plural() по числу; у zh/en форма одна
          // (строка без «|»), поэтому их вывод не меняется.
-@@ -268,6 +429,14 @@ window.__ModuleLoader__.load({
+@@ -268,6 +477,14 @@ window.__ModuleLoader__.load({
            headNoQuote: 'Аннотация {n}',
            notePrefix: 'Ваше примечание: ',
            missing: '(подходящая аннотация не найдена)',
@@ -227,7 +289,17 @@ index c8e0c23..a9632ce 100644
          },
          toast: {
            attachFail: 'Не удалось собрать аннотации; сообщение уйдёт без них: ',
-@@ -893,6 +1062,22 @@ window.__ModuleLoader__.load({
+@@ -284,6 +501,9 @@ window.__ModuleLoader__.load({
+           format: 'Ответьте на каждую аннотацию в формате «Annotation 1: …» — «Annotation {n}: …», затем ответьте на мой вопрос.',
+           headOnly: 'Я аннотировал следующие фрагменты — ответьте, пожалуйста, на каждую аннотацию:',
+           formatOnly: 'Ответьте на каждую аннотацию выше в формате «Annotation N: …».',
++          modeNote: 'Метки режима: [ask] = вопрос; [ok] = я выбираю или одобряю предложенный вариант/решение; [yes] = я подтверждаю ваше понимание. Для [ok]/[yes] достаточно кратко подтвердить и включить в итог, не переспрашивать.',
++          formatOverall: 'Сначала напрямую ответьте на мой вопрос и дайте единый вывод, затем обработайте аннотации в порядке исходного текста; укажите каждую позицию цветной точкой + номером (сохраняя формат «Annotation 1:»), объединяйте, где возможно, и не создавайте противоречивые версии для каждой аннотации.',
++          formatOverallOnly: 'Ответьте на аннотации как на единое целое: сначала единый вывод, затем в порядке исходного текста отметьте обработку каждой позиции номером (сохраняя «Annotation N:»), не создавая отдельные противоречивые версии.',
+           marker: 'Вопрос:',
+         },
+       },
+@@ -893,6 +1113,22 @@ window.__ModuleLoader__.load({
        }
        return s
      }
@@ -250,7 +322,7 @@ index c8e0c23..a9632ce 100644
      var ICONS = {
        plus: function () {
          return svg(['M8.64453 1.5V7.34961H14.5V8.65039H8.64453V14.5H7.34473V8.65039H1.5V7.34961H7.34473V1.5H8.64453Z'], '0 0 16 16')
-@@ -918,6 +1103,21 @@ window.__ModuleLoader__.load({
+@@ -918,6 +1154,21 @@ window.__ModuleLoader__.load({
            'M14.4782 4.84067L14.2138 10.1152C14.1102 12.1872 14.067 13.0115 13.3866 13.9607C13.1044 14.3546 12.7498 14.6912 12.3424 14.9535C11.8239 15.2872 11.2415 15.4316 10.5585 15.4998C9.88727 15.5668 9.04946 15.5656 7.99998 15.5656C6.95051 15.5656 6.1127 15.5668 5.44142 15.4998C4.75851 15.4316 4.17602 15.2872 3.65753 14.9535C3.25012 14.6912 2.89559 14.3546 2.61332 13.9607C1.93296 13.0115 1.88979 12.1872 1.78619 10.1152L1.52179 4.84067L2.89006 4.77277L3.15343 10.0463C3.26221 12.2218 3.32452 12.6015 3.72646 13.1624C3.90825 13.4161 4.13686 13.6334 4.39927 13.8023C4.66204 13.9714 5.00263 14.0792 5.57825 14.1367C6.16562 14.1953 6.92298 14.1963 7.99998 14.1963C9.07699 14.1963 9.83434 14.1953 10.4217 14.1367C10.9973 14.0792 11.3379 13.9714 11.6007 13.8023C11.8631 13.6334 12.0917 13.4161 12.2735 13.1624C12.6755 12.6015 12.7378 12.2218 12.8465 10.0463L13.1099 4.77277L14.4782 4.84067ZM5.43011 6.22849H6.7994V11.3909H5.43011V6.22849ZM9.20056 6.22849H10.5699V11.3909H9.20056V6.22849ZM8.53597 0.434431C9.17976 0.434431 9.6522 0.426926 10.0966 0.571258C10.2357 0.616451 10.3717 0.672554 10.502 0.738948C10.9182 0.951107 11.2464 1.29099 11.7015 1.74612L12.4978 2.54136H15.3742V3.91169H0.625732V2.54136H3.50218L4.29845 1.74612C4.75358 1.29099 5.08174 0.951107 5.49801 0.738948C5.62831 0.672554 5.76425 0.616451 5.90334 0.571258C6.34776 0.426926 6.82021 0.434431 7.46399 0.434431H8.53597ZM7.46399 1.80476C6.73208 1.80476 6.51641 1.81187 6.32617 1.87369C6.25545 1.89667 6.18668 1.92533 6.12041 1.95907C5.96398 2.03878 5.82348 2.16253 5.44142 2.54136H10.5585C10.1765 2.16253 10.036 2.03878 9.87955 1.95907C9.81329 1.92533 9.74452 1.89667 9.6738 1.87369C9.48356 1.81187 9.26789 1.80476 8.53597 1.80476H7.46399Z',
          ], '0 0 16 16')
        },
@@ -272,20 +344,22 @@ index c8e0c23..a9632ce 100644
      }
  
      var PENDING_STORAGE_PREFIX = 'dsh.annotation.pending.v1.'
-@@ -947,6 +1147,8 @@ window.__ModuleLoader__.load({
+@@ -947,6 +1198,9 @@ window.__ModuleLoader__.load({
              textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
              ctxBefore: typeof q.ctxBefore === 'string' ? q.ctxBefore : '',
              ctxAfter: typeof q.ctxAfter === 'string' ? q.ctxAfter : '',
 +            context: (q.context !== null && typeof q.context === 'object'
 +              && typeof q.context.block === 'string') ? q.context : null,
++            mode: q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask',
            }
          })
        } catch (_) {
-@@ -966,13 +1168,194 @@ window.__ModuleLoader__.load({
+@@ -966,13 +1220,208 @@ window.__ModuleLoader__.load({
            textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
            ctxBefore: q.ctxBefore || '',
            ctxAfter: q.ctxAfter || '',
 +          context: q.context || null,
++          mode: q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask',
          }
        }))
      }
@@ -297,6 +371,8 @@ index c8e0c23..a9632ce 100644
 +      autoVoice: true,
 +      outsideClicks: 2,
 +      selectionBehavior: 'count',
++      defaultMode: 'ask',
++      replyOrganization: 'auto',
 +    }
 +    function readSettings() {
 +      var out = {
@@ -304,6 +380,8 @@ index c8e0c23..a9632ce 100644
 +        autoVoice: DEFAULT_SETTINGS.autoVoice,
 +        outsideClicks: DEFAULT_SETTINGS.outsideClicks,
 +        selectionBehavior: DEFAULT_SETTINGS.selectionBehavior,
++        defaultMode: DEFAULT_SETTINGS.defaultMode,
++        replyOrganization: DEFAULT_SETTINGS.replyOrganization,
 +      }
 +      try {
 +        var raw = localStorage.getItem(SETTINGS_STORAGE_KEY)
@@ -315,6 +393,12 @@ index c8e0c23..a9632ce 100644
 +            if (parsed.outsideClicks === 1 || parsed.outsideClicks === 2) out.outsideClicks = parsed.outsideClicks
 +            if (parsed.selectionBehavior === 'count' || parsed.selectionBehavior === 'switch') {
 +              out.selectionBehavior = parsed.selectionBehavior
++            }
++            if (parsed.defaultMode === 'ask' || parsed.defaultMode === 'ok' || parsed.defaultMode === 'yes') {
++              out.defaultMode = parsed.defaultMode
++            }
++            if (parsed.replyOrganization === 'auto' || parsed.replyOrganization === 'per' || parsed.replyOrganization === 'overall') {
++              out.replyOrganization = parsed.replyOrganization
 +            }
 +          }
 +        }
@@ -328,6 +412,9 @@ index c8e0c23..a9632ce 100644
 +          autoVoice: settings.autoVoice === true,
 +          outsideClicks: settings.outsideClicks === 1 ? 1 : 2,
 +          selectionBehavior: settings.selectionBehavior === 'switch' ? 'switch' : 'count',
++          defaultMode: settings.defaultMode === 'ok' || settings.defaultMode === 'yes' ? settings.defaultMode : 'ask',
++          replyOrganization: settings.replyOrganization === 'per' || settings.replyOrganization === 'overall'
++            ? settings.replyOrganization : 'auto',
 +        }))
 +      } catch (_) { /* 忽略持久化失败 */ }
 +    }
@@ -476,7 +563,7 @@ index c8e0c23..a9632ce 100644
  
        // ---------- 当前会话 id 的跨版本解析（覆盖 DSH 0.1.1 ~ 0.2.0-rc.2）----------
        // 优先级（自上而下，命中即返回）：
-@@ -1079,6 +1462,30 @@ window.__ModuleLoader__.load({
+@@ -1079,6 +1528,31 @@ window.__ModuleLoader__.load({
          lastKey: '',
          pendingAnchor: null,
          el: null,
@@ -486,6 +573,7 @@ index c8e0c23..a9632ce 100644
 +        outsideCount: 0,     // 本次编辑框已经发生的框外左键动作次数（用于“两下关闭”）
 +        pendingNextSelection: null, // 框外动作中选中的下一段文字（Range，达到次数后用来开下一条）
 +        taSelection: null,   // 批注文本框上次的光标/选区（点麦克风失焦后仍按它插入）
++        modeDraft: 'ask',    // 当前编辑批注的模式：ask | ok | yes
 +        refs: null,          // 当前编辑框内的 DOM 引用（文本域/麦克风/状态行）
 +      }
 +
@@ -507,7 +595,7 @@ index c8e0c23..a9632ce 100644
        }
  
        function readPendingQuotes(sessionId) {
-@@ -1108,6 +1515,8 @@ window.__ModuleLoader__.load({
+@@ -1108,6 +1582,8 @@ window.__ModuleLoader__.load({
  
        var ignoreUntil = 0
        var settleTimer = null
@@ -516,7 +604,7 @@ index c8e0c23..a9632ce 100644
  
        // ---------- IME 合成 latch（对齐官方 InputBar composingRef）----------
        // macOS / 豆包等：compositionend 之后才会到 keydown(Enter, isComposing=false,
-@@ -1167,6 +1576,468 @@ window.__ModuleLoader__.load({
+@@ -1167,6 +1643,472 @@ window.__ModuleLoader__.load({
          } catch (_) { /* toast 失败忽略 */ }
        }
  
@@ -600,6 +688,10 @@ index c8e0c23..a9632ce 100644
 +          settings[key] = (value === 1 || value === '1') ? 1 : 2
 +        } else if (key === 'selectionBehavior') {
 +          settings[key] = value === 'switch' ? 'switch' : 'count'
++        } else if (key === 'defaultMode') {
++          settings[key] = value === 'ok' || value === 'yes' ? value : 'ask'
++        } else if (key === 'replyOrganization') {
++          settings[key] = value === 'per' || value === 'overall' ? value : 'auto'
 +        } else {
 +          return
 +        }
@@ -985,7 +1077,7 @@ index c8e0c23..a9632ce 100644
        // ---------- 选区监听 ----------
        function selectionKey(sel) {
          if (sel === null || sel.rangeCount === 0) return ''
-@@ -1186,6 +2057,11 @@ window.__ModuleLoader__.load({
+@@ -1186,6 +2128,11 @@ window.__ModuleLoader__.load({
            clearSettle()
            return
          }
@@ -997,7 +1089,7 @@ index c8e0c23..a9632ce 100644
          var range = sel.getRangeAt(0)
          var anc = range.commonAncestorContainer
          var ancEl = anc instanceof Element ? anc : (anc && anc.parentElement)
-@@ -1236,13 +2112,19 @@ window.__ModuleLoader__.load({
+@@ -1236,13 +2183,19 @@ window.__ModuleLoader__.load({
              return
            }
            ui.lastKey = key
@@ -1019,21 +1111,24 @@ index c8e0c23..a9632ce 100644
          }, 250)
        }
        document.addEventListener('selectionchange', onSelection)
-@@ -1255,12 +2137,79 @@ window.__ModuleLoader__.load({
+@@ -1255,12 +2208,81 @@ window.__ModuleLoader__.load({
        host.addEventListener('pointerdown', onHostPointerDown)
  
        function onDocPointerDown(e) {
+-        if (ui.mode === 'actions' && !host.contains(e.target) && !overlay.contains(e.target)) {
 +        var pointerButton = typeof e.button === 'number' ? e.button : 0
 +        if (pointerButton === 0) {
 +          selectionPointerDown = true
 +          clearSettle()
 +        }
-         if (ui.mode === 'actions' && !host.contains(e.target) && !overlay.contains(e.target)) {
++        if (ui.mode === 'actions' && !host.contains(e.target) && !overlay.contains(e.target)
++          && !(modeRail && modeRail.contains(e.target))) {
            closeToolbar()
 +          return
 +        }
 +        if (ui.mode === 'editing') {
 +          var inside = host.contains(e.target) || overlay.contains(e.target) || numLayer.contains(e.target)
++            || (modeRail && modeRail.contains(e.target))
 +          if (!inside) {
 +            if (pointerButton === 2) {
 +              // 右键取消当前批注；不阻止浏览器原生右键菜单。
@@ -1099,7 +1194,25 @@ index c8e0c23..a9632ce 100644
        var anchorRaf = false
        var lostSince = 0
        var ANCHOR_LOST_MS = 1000
-@@ -1467,6 +2416,7 @@ window.__ModuleLoader__.load({
+@@ -1271,6 +2293,7 @@ window.__ModuleLoader__.load({
+           anchorRaf = false
+           if (ui.quotes.length > 0) renderMarkers()
+           updateChip()
++          updateModeRail()
+           if (ui.mode === 'editing' && ui.el !== null) positionEditor(ui.el, ui.pos.left, ui.pos.top)
+           if (ui.mode !== 'actions' || ui.quote === '') return
+           var rect = null
+@@ -1316,7 +2339,8 @@ window.__ModuleLoader__.load({
+           if (el.closest('[data-composer-card]') || el.closest('[data-input-scroll]')
+             || el.closest('[data-annotation-for-dsh]') || el.closest('[data-annotation-overlay]')
+             || el.closest('[data-annotation-num-layer]')
+-            || el.closest('[data-annotation-chip]') || el.closest('[data-annotation-tip-layer]')) {
++            || el.closest('[data-annotation-chip]') || el.closest('[data-annotation-tip-layer]')
++            || el.closest('[data-annotation-mode-rail]')) {
+             continue
+           }
+           return true
+@@ -1467,6 +2491,7 @@ window.__ModuleLoader__.load({
        function render() {
          host.textContent = ''
          ui.el = null
@@ -1107,7 +1220,7 @@ index c8e0c23..a9632ce 100644
          if (ui.mode === 'actions') {
            var bar = document.createElement('div')
            bar.className = 'dsh-ann-bar'
-@@ -1487,6 +2437,7 @@ window.__ModuleLoader__.load({
+@@ -1487,6 +2512,7 @@ window.__ModuleLoader__.load({
            card.className = 'dsh-ann-card'
            card.style.left = ui.pos.left + 'px'
            card.style.top = ui.pos.top + 'px'
@@ -1115,7 +1228,7 @@ index c8e0c23..a9632ce 100644
            ui.el = card
            var head = document.createElement('div')
            head.className = 'dsh-ann-card-head'
-@@ -1513,7 +2464,16 @@ window.__ModuleLoader__.load({
+@@ -1513,25 +2539,111 @@ window.__ModuleLoader__.load({
              headMain.appendChild(del)
            }
            head.appendChild(headMain)
@@ -1133,7 +1246,58 @@ index c8e0c23..a9632ce 100644
            card.appendChild(head)
            var quote = document.createElement('div')
            quote.className = 'dsh-ann-quote'
-@@ -1525,13 +2485,43 @@ window.__ModuleLoader__.load({
+           quote.textContent = truncate(quoteWithSource({ text: ui.quote, sourcePath: ui.source && ui.source.sourcePath }), 200)
+           quote.title = quoteWithSource({ text: ui.quote, sourcePath: ui.source && ui.source.sourcePath })
+           card.appendChild(quote)
++          // 每条批注的语义模式；全局默认值由正文左侧的模式栏控制。
++          var modeRow = document.createElement('div')
++          modeRow.className = 'dsh-ann-mode-row'
++          modeRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;'
++          var modeLabel = document.createElement('span')
++          modeLabel.style.cssText = 'color:var(--dsw-alias-label-tertiary);font-size:11px;'
++          modeLabel.textContent = t('mode.label')
++          modeRow.appendChild(modeLabel)
++          var modeButtons = {}
++          function paintModeButton(btn, active) {
++            btn.style.background = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
++            btn.style.color = active ? '#fff' : 'var(--dsw-alias-label-secondary)'
++            btn.style.borderColor = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'var(--dsw-alias-border-inverted)'
++          }
++          function refreshModeButtons() {
++            for (var modeKey in modeButtons) {
++              if (Object.prototype.hasOwnProperty.call(modeButtons, modeKey)) {
++                paintModeButton(modeButtons[modeKey], modeKey === ui.modeDraft)
++              }
++            }
++          }
++          var modeDefs = [
++            { key: 'ask', label: t('mode.ask'), hint: t('mode.askHint') },
++            { key: 'ok', label: t('mode.ok'), hint: t('mode.okHint') },
++            { key: 'yes', label: t('mode.yes'), hint: t('mode.yesHint') },
++          ]
++          for (var mi = 0; mi < modeDefs.length; mi++) {
++            var modeBtn = document.createElement('button')
++            modeBtn.type = 'button'
++            modeBtn.textContent = modeDefs[mi].label
++            modeBtn.title = modeDefs[mi].hint
++            modeBtn.setAttribute('aria-label', modeDefs[mi].hint)
++            modeBtn.setAttribute('data-annotation-mode', modeDefs[mi].key)
++            modeBtn.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:2px 8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:11px;line-height:18px;cursor:pointer;'
++            ;(function (key) {
++              modeBtn.addEventListener('click', function () {
++                ui.modeDraft = key
++                ui.interacted = true
++                refreshModeButtons()
++                if (typeof updateModeRail === 'function') updateModeRail()
++              })
++            })(modeDefs[mi].key)
++            modeButtons[modeDefs[mi].key] = modeBtn
++            modeRow.appendChild(modeBtn)
++          }
++          refreshModeButtons()
++          card.appendChild(modeRow)
+           var ta = document.createElement('textarea')
+           ta.className = 'dsh-ann-input'
            ta.placeholder = t('edit.placeholder')
            ta.value = ui.noteDraft
            ta.spellcheck = false
@@ -1178,7 +1342,7 @@ index c8e0c23..a9632ce 100644
            var save = document.createElement('button')
            save.type = 'button'
            save.className = 'dsh-ann-action'
-@@ -1540,6 +2530,72 @@ window.__ModuleLoader__.load({
+@@ -1540,6 +2652,77 @@ window.__ModuleLoader__.load({
            save.addEventListener('click', saveAnnotation)
            row.appendChild(save)
            card.appendChild(row)
@@ -1242,6 +1406,11 @@ index c8e0c23..a9632ce 100644
 +              { value: 'count', label: t('settings.selectionCount') },
 +              { value: 'switch', label: t('settings.selectionSwitch') },
 +            ]))
++            panel.appendChild(addSelect('replyOrganization', t('settings.replyOrganization'), t('settings.replyOrganizationHint'), [
++              { value: 'auto', label: t('settings.replyAuto') },
++              { value: 'per', label: t('settings.replyPer') },
++              { value: 'overall', label: t('settings.replyOverall') },
++            ]))
 +            var availability = document.createElement('div')
 +            availability.className = 'dsh-ann-setting-hint'
 +            availability.textContent = voiceSupported() ? t('settings.voiceReady') : t('settings.voiceMissing')
@@ -1251,7 +1420,7 @@ index c8e0c23..a9632ce 100644
            if (ui.error !== null) {
              var err = document.createElement('div')
              err.className = 'dsh-ann-error'
-@@ -1547,8 +2603,14 @@ window.__ModuleLoader__.load({
+@@ -1547,8 +2730,14 @@ window.__ModuleLoader__.load({
              card.appendChild(err)
            }
            host.appendChild(card)
@@ -1268,7 +1437,7 @@ index c8e0c23..a9632ce 100644
            requestAnimationFrame(function () {
              if (card.isConnected) positionEditor(card, ui.pos.left, ui.pos.top)
            })
-@@ -1608,13 +2670,14 @@ window.__ModuleLoader__.load({
+@@ -1608,13 +2797,14 @@ window.__ModuleLoader__.load({
        /** 按 CSS Modules local 名取宿主元素的可见矩形：类名形如 `wSkVaW_header`
         *  （哈希前缀随版本变），故认「以 _<local> 收尾的 class token」，
         *  headerActions / composerSeatInner 这类同前缀兄弟名不会被误认。 */
@@ -1284,7 +1453,7 @@ index c8e0c23..a9632ce 100644
            var r = found[i].getBoundingClientRect()
            if (r.width <= 0 || r.height <= 0) continue
            if (r.bottom <= 0 || r.top >= window.innerHeight) continue
-@@ -1655,7 +2718,10 @@ window.__ModuleLoader__.load({
+@@ -1655,7 +2845,10 @@ window.__ModuleLoader__.load({
         *  侧边栏自己的头——故逐个矩形与会话列求交，完全在列外的直接丢弃。 */
        function hostHeaderRects() {
          var col = conversationColumnRange()
@@ -1296,7 +1465,7 @@ index c8e0c23..a9632ce 100644
          if (col === null) return []
          var out = []
          for (var i = 0; i < rects.length; i++) {
-@@ -1860,23 +2926,39 @@ window.__ModuleLoader__.load({
+@@ -1860,23 +3053,41 @@ window.__ModuleLoader__.load({
          return anchor
        }
  
@@ -1309,6 +1478,7 @@ index c8e0c23..a9632ce 100644
 +        ui.autoOpened = autoOpened === true
 +        ui.interacted = false
 +        ui.settingsOpen = false
++        ui.modeDraft = settings.defaultMode
 +        ui.outsideCount = 0
 +        ui.pendingNextSelection = null
 +        ui.taSelection = null
@@ -1330,6 +1500,7 @@ index c8e0c23..a9632ce 100644
 +        ui.autoOpened = false
 +        ui.interacted = false
 +        ui.settingsOpen = false
++        ui.modeDraft = q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask'
 +        ui.outsideCount = 0
 +        ui.pendingNextSelection = null
 +        ui.taSelection = null
@@ -1337,7 +1508,45 @@ index c8e0c23..a9632ce 100644
          ui.pendingAnchor = null
          var range = locateQuote(q.text, q)
          var rect = range !== null ? range.getBoundingClientRect() : null
-@@ -1990,7 +3072,12 @@ window.__ModuleLoader__.load({
+@@ -1887,18 +3098,35 @@ window.__ModuleLoader__.load({
+       }
+ 
+       /** 组装批注块；只有附带正文时才添加「提问：」分隔标记。 */
++      function resolveReplyOrganization() {
++        if (settings.replyOrganization === 'per' || settings.replyOrganization === 'overall') {
++          return settings.replyOrganization
++        }
++        var hasDecision = false
++        for (var i = 0; i < ui.quotes.length; i++) {
++          if (ui.quotes[i].mode === 'ok' || ui.quotes[i].mode === 'yes') { hasDecision = true; break }
++        }
++        return (hasDecision || ui.quotes.length > 5) ? 'overall' : 'per'
++      }
++
+       function buildBlock(hasQuestion) {
+         var n = ui.quotes.length
+         var parts = ui.quotes.map(function (q, i) {
+-          var s = (i + 1) + '. ' + quoteWithSource(q).replace(/\n/g, '\n   ')
++          var mode = q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask'
++          var s = (i + 1) + '. [' + mode + '] ' + quoteWithSource(q).replace(/\n/g, '\n   ')
+           if (q.note !== undefined && q.note.trim() !== '') {
+             s += '\n   ' + t('block.notePrefix') + q.note.replace(/\n/g, '\n    ')
+           }
+           return s
+         })
++        var organization = resolveReplyOrganization()
++        var formatKey = hasQuestion
++          ? (organization === 'overall' ? 'block.formatOverall' : 'block.format')
++          : (organization === 'overall' ? 'block.formatOverallOnly' : 'block.formatOnly')
+         return t(hasQuestion ? 'block.head' : 'block.headOnly', { n: n }) + '\n\n'
+           + parts.join('\n\n')
+-          + '\n\n' + t(hasQuestion ? 'block.format' : 'block.formatOnly', { n: n })
++          + '\n\n' + t('block.modeNote')
++          + '\n\n' + t(formatKey, { n: n })
+           + (hasQuestion ? '\n\n' + t('block.marker') : '')
+       }
+ 
+@@ -1990,7 +3218,12 @@ window.__ModuleLoader__.load({
          })
        }
  
@@ -1351,7 +1560,15 @@ index c8e0c23..a9632ce 100644
          var text = ui.quote
          if (text === '') { ui.error = t('error.noSelection'); render(); return }
          var note = ui.noteDraft.trim()
-@@ -2007,7 +3094,8 @@ window.__ModuleLoader__.load({
+@@ -1999,6 +3232,7 @@ window.__ModuleLoader__.load({
+           for (var ei = 0; ei < ui.quotes.length; ei++) {
+             if (ui.quotes[ei].id === ui.editingId) {
+               ui.quotes[ei].note = note
++              ui.quotes[ei].mode = ui.modeDraft === 'ok' || ui.modeDraft === 'yes' ? ui.modeDraft : 'ask'
+               ui.editingId = null
+               ui.pendingAnchor = null
+               ui.noteDraft = ''
+@@ -2007,7 +3241,8 @@ window.__ModuleLoader__.load({
                closeToolbar()
                updateChip()
                renderMarkers()
@@ -1361,7 +1578,7 @@ index c8e0c23..a9632ce 100644
                return
              }
            }
-@@ -2015,6 +3103,7 @@ window.__ModuleLoader__.load({
+@@ -2015,10 +3250,12 @@ window.__ModuleLoader__.load({
          }
          if (!ui.quotes.some(function (q) { return q.text === text && (q.sourceUrl || '') === (ui.pendingAnchor && ui.pendingAnchor.sourceUrl || '') })) {
            var a = ui.pendingAnchor || { range: null, seqKey: '', rowHead: '', textOffset: -1, ctxBefore: '', ctxAfter: '' }
@@ -1369,7 +1586,12 @@ index c8e0c23..a9632ce 100644
            ui.quotes.push({
              id: 'q-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
              text: text,
-@@ -2026,6 +3115,7 @@ window.__ModuleLoader__.load({
+             note: note,
++            mode: ui.modeDraft === 'ok' || ui.modeDraft === 'yes' ? ui.modeDraft : 'ask',
+             range: a.range,
+             ...(a.sourceUrl ? { sourceUrl: a.sourceUrl, sourcePath: a.sourcePath } : {}),
+             seqKey: a.seqKey,
+@@ -2026,6 +3263,7 @@ window.__ModuleLoader__.load({
              textOffset: a.textOffset,
              ctxBefore: a.ctxBefore,
              ctxAfter: a.ctxAfter,
@@ -1377,7 +1599,7 @@ index c8e0c23..a9632ce 100644
            })
          }
          writeCurrentPendingQuotes()
-@@ -2035,7 +3125,8 @@ window.__ModuleLoader__.load({
+@@ -2035,7 +3273,8 @@ window.__ModuleLoader__.load({
          closeToolbar()
          updateChip()
          renderMarkers()
@@ -1387,7 +1609,7 @@ index c8e0c23..a9632ce 100644
        }
  
        function removeQuote(id) {
-@@ -2050,8 +3141,16 @@ window.__ModuleLoader__.load({
+@@ -2050,8 +3289,16 @@ window.__ModuleLoader__.load({
  
        function closeToolbar() {
          if (ui.mode === 'closed') return
@@ -1404,7 +1626,7 @@ index c8e0c23..a9632ce 100644
          ui.error = null
          ui.busy = false
          ui.lastKey = ''
-@@ -2072,12 +3171,22 @@ window.__ModuleLoader__.load({
+@@ -2072,12 +3319,22 @@ window.__ModuleLoader__.load({
        // 正在观看的面板——宿主 layout mutation 会高频触发 updateChip，面板刚显示
        // 就被抹掉（表现为「芯片显示内容后直接消失」）。
        var tipOwner = null
@@ -1427,7 +1649,7 @@ index c8e0c23..a9632ce 100644
          tipLayer.textContent = ''
          tipLayer.appendChild(el)
          tipOwner = owner
-@@ -2117,6 +3226,7 @@ window.__ModuleLoader__.load({
+@@ -2117,6 +3374,7 @@ window.__ModuleLoader__.load({
  
        function updateChip() {
          if (ui.quotes.length === 0) {
@@ -1435,7 +1657,7 @@ index c8e0c23..a9632ce 100644
            chipLayer.style.display = 'none'
            clearTip(chipLayer)
            return
-@@ -2229,11 +3339,24 @@ window.__ModuleLoader__.load({
+@@ -2229,11 +3487,104 @@ window.__ModuleLoader__.load({
        })
        chipLayer.addEventListener('mouseleave', function () { scheduleHide(chipLayer) })
  
@@ -1452,6 +1674,86 @@ index c8e0c23..a9632ce 100644
 +        return best
 +      }
 +
++      // ---------- 全局模式栏（正文左侧） ----------
++      var modeRail = document.createElement('div')
++      modeRail.setAttribute('data-annotation-mode-rail', '')
++      modeRail.setAttribute('role', 'group')
++      modeRail.style.cssText = 'position:fixed;z-index:1150;display:none;flex-direction:column;align-items:stretch;gap:3px;padding:4px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:11px;opacity:.82;'
++      var modeRailLabel = document.createElement('div')
++      modeRailLabel.style.cssText = 'text-align:center;font-size:10px;line-height:1;color:var(--dsw-alias-label-tertiary);padding:2px 0 1px;'
++      modeRail.appendChild(modeRailLabel)
++      var modeRailButtons = {}
++      var modeRailKeys = ['ask', 'ok', 'yes']
++      function paintModeRailButton(btn, active) {
++        btn.style.background = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
++        btn.style.color = active ? '#fff' : 'var(--dsw-alias-label-secondary)'
++        btn.style.borderColor = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'var(--dsw-alias-border-inverted)'
++      }
++      for (var mri = 0; mri < modeRailKeys.length; mri++) {
++        ;(function (key) {
++          var btn = document.createElement('button')
++          btn.type = 'button'
++          btn.setAttribute('data-annotation-rail-mode', key)
++          btn.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:7px;padding:3px 6px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:11px;line-height:16px;cursor:pointer;'
++          btn.addEventListener('click', function () {
++            updateSetting('defaultMode', key)
++            if (ui.mode === 'editing') {
++              ui.modeDraft = key
++              var localButtons = host.querySelectorAll('[data-annotation-mode]')
++              for (var b = 0; b < localButtons.length; b++) {
++                var isActive = localButtons[b].getAttribute('data-annotation-mode') === key
++                localButtons[b].style.background = isActive ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
++                localButtons[b].style.color = isActive ? '#fff' : 'var(--dsw-alias-label-secondary)'
++                localButtons[b].style.borderColor = isActive ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'var(--dsw-alias-border-inverted)'
++              }
++            }
++            updateModeRail()
++          })
++          modeRailButtons[key] = btn
++          modeRail.appendChild(btn)
++        })(modeRailKeys[mri])
++      }
++      document.body.appendChild(modeRail)
++
++      function updateModeRail() {
++        if (!modeRail) return
++        modeRailLabel.textContent = t('mode.label')
++        modeRail.setAttribute('aria-label', t('mode.label'))
++        for (var i = 0; i < modeRailKeys.length; i++) {
++          var key = modeRailKeys[i]
++          var btn = modeRailButtons[key]
++          if (btn === undefined) continue
++          btn.textContent = t('mode.' + key)
++          btn.title = t('mode.' + key + 'Hint')
++          btn.setAttribute('aria-label', t('mode.' + key + 'Hint'))
++          paintModeRailButton(btn, settings.defaultMode === key)
++        }
++        var content = bodyContentRect()
++        if (content === null) {
++          modeRail.style.display = 'none'
++          return
++        }
++        modeRail.style.visibility = 'hidden'
++        modeRail.style.display = 'flex'
++        var railWidth = modeRail.offsetWidth || 34
++        var left = content.left - railWidth - 12
++        if (left < 8) {
++          modeRail.style.display = 'none'
++          modeRail.style.visibility = ''
++          return
++        }
++        var railHeight = modeRail.offsetHeight || 96
++        var scroller = document.querySelector('[data-conversation-scroll]')
++        var mid = window.innerHeight / 2
++        if (scroller !== null) {
++          var sr = scroller.getBoundingClientRect()
++          if (sr.height > 0) mid = sr.top + sr.height / 2
++        }
++        modeRail.style.left = Math.round(left) + 'px'
++        modeRail.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - railHeight - 8, mid - railHeight / 2))) + 'px'
++        modeRail.style.visibility = ''
++      }
++
        function showChipTip() {
          if (ui.quotes.length === 0) return
          var el = document.createElement('div')
@@ -1461,7 +1763,7 @@ index c8e0c23..a9632ce 100644
          var head = document.createElement('div')
          head.style.cssText = 'font-weight:600;margin-bottom:6px;'
          head.textContent = t('tip.title', { n: ui.quotes.length })
-@@ -2243,23 +3366,23 @@ window.__ModuleLoader__.load({
+@@ -2243,23 +3594,23 @@ window.__ModuleLoader__.load({
            var item = document.createElement('div')
            item.style.cssText = 'padding:6px 0;border-top:1px solid var(--dsw-alias-border-strong,#444);'
            var num = document.createElement('span')
@@ -1489,7 +1791,7 @@ index c8e0c23..a9632ce 100644
            ;(function (qid) {
              del.addEventListener('click', function (ev) {
                ev.stopPropagation()
-@@ -2269,37 +3392,48 @@ window.__ModuleLoader__.load({
+@@ -2269,37 +3620,48 @@ window.__ModuleLoader__.load({
            item.appendChild(del)
            el.appendChild(item)
          }
@@ -1560,7 +1862,7 @@ index c8e0c23..a9632ce 100644
        }
  
        // ---------- 发送完成监听（草稿从有内容变空 → 清空批注集） ----------
-@@ -2324,7 +3458,14 @@ window.__ModuleLoader__.load({
+@@ -2324,7 +3686,15 @@ window.__ModuleLoader__.load({
              // 同时在刚发出的用户消息气泡上贴「N 条批注」标签。
              if (wasHad && d === '' && annotationAttached) {
                var sentItems = ui.quotes.map(function (q) {
@@ -1571,12 +1873,40 @@ index c8e0c23..a9632ce 100644
 +                  textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
 +                  ctxBefore: q.ctxBefore || '', ctxAfter: q.ctxAfter || '',
 +                  context: q.context || null,
++                  mode: q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask',
 +                  ...(q.sourceUrl ? { sourceUrl: q.sourceUrl, sourcePath: q.sourcePath } : {}),
 +                }
                })
                ui.quotes = []
                annotationAttached = false
-@@ -2585,6 +3726,17 @@ window.__ModuleLoader__.load({
+@@ -2381,8 +3751,10 @@ window.__ModuleLoader__.load({
+           // 纯批注用完整首尾文案识别，避免原文中的「提问：」被误当成正文分隔符。
+           // 语言列表取自词典本身：多一种语言（ru）就自动多一条识别路径。
+           var annotationOnly = Object.keys(STR).some(function (lang) {
++            var tail = full.trimEnd()
+             return full.indexOf(dictVal(lang, 'block.headOnly')) === 0
+-              && full.trimEnd().endsWith(dictVal(lang, 'block.formatOnly'))
++              && (tail.endsWith(dictVal(lang, 'block.formatOnly'))
++                || tail.endsWith(dictVal(lang, 'block.formatOverallOnly')))
+           })
+           if (annotationOnly) {
+             nodes.forEach(function (node) { node.nodeValue = '' })
+@@ -2450,7 +3822,13 @@ window.__ModuleLoader__.load({
+             var note = ''
+             var nm = /\n\s*(?:批注：|Note:|Примечание:)\s*([\s\S]*)$/.exec(item)
+             if (nm !== null) { note = nm[1].trim(); item = item.slice(0, nm.index) }
+-            out.push({ text: item.replace(/\n   /g, '\n').trim(), note: note })
++            var mode = 'ask'
++            var mt = /^\[(ask|ok|yes)\]\s*/i.exec(item)
++            if (mt !== null) {
++              mode = mt[1].toLowerCase()
++              item = item.slice(mt[0].length)
++            }
++            out.push({ text: item.replace(/\n   /g, '\n').trim(), note: note, mode: mode })
+           }
+           return out
+         } catch (_) { return [] }
+@@ -2585,6 +3963,17 @@ window.__ModuleLoader__.load({
        }
  
        /** 在行内所有文本节点中找「Annotation N：」（不区分大小写），替换为芯片。 */
@@ -1594,7 +1924,7 @@ index c8e0c23..a9632ce 100644
        function decorateAnnotationLabels(row, items) {
          var re = /Annotation[\s\u200b\u200c\u200d\u00ad]*(\d+)[\s\u200b\u200c\u200d\u00ad]*[:：]?/gi
          // 先快照所有文本节点，再逐个处理：遍历中途修改树会让 TreeWalker
-@@ -2598,6 +3750,9 @@ window.__ModuleLoader__.load({
+@@ -2598,6 +3987,9 @@ window.__ModuleLoader__.load({
          for (var i = 0; i < nodes.length; i++) {
            n = nodes[i]
            if (n.parentNode === null) continue
@@ -1604,7 +1934,7 @@ index c8e0c23..a9632ce 100644
            var v = n.nodeValue || ''
            re.lastIndex = 0
            if (!re.test(v)) continue
-@@ -2631,61 +3786,445 @@ window.__ModuleLoader__.load({
+@@ -2631,61 +4023,445 @@ window.__ModuleLoader__.load({
          // 匹配不到完整「Annotation N：」时静默：正文里出现 annotation 这个词
          // （模型自己的措辞、英文注解说明等）本来就不该产生任何日志。
          if (done > 0) {
@@ -2097,7 +2427,19 @@ index c8e0c23..a9632ce 100644
          return chip
        }
  
-@@ -2831,9 +4370,17 @@ window.__ModuleLoader__.load({
+@@ -2764,6 +4540,7 @@ window.__ModuleLoader__.load({
+         setLang(next)
+         if (ui.mode !== 'closed') render()
+         updateChip()
++        updateModeRail()
+         // 打开的悬浮面板按新语言关闭（下次 hover 以新语言重建）。
+         clearTip()
+         var tags = document.querySelectorAll('[data-annotation-bubble-tag]')
+@@ -2828,12 +4605,21 @@ window.__ModuleLoader__.load({
+       watchInputDraft()
+       kickDecorate()
+       updateChip()
++      updateModeRail()
  
        // ---------- 清理 ----------
        return function () {
@@ -2115,6 +2457,14 @@ index c8e0c23..a9632ce 100644
          document.removeEventListener('keydown', onKeyDown, true)
          document.removeEventListener('pointermove', onTipPointerMove, true)
          document.removeEventListener('pointerdown', onSendPointerDown, true)
+@@ -2855,6 +4641,7 @@ window.__ModuleLoader__.load({
+         if (composerObserver !== null) composerObserver.disconnect()
+         chipLayer.remove()
+         tipLayer.remove()
++        modeRail.remove()
+         host.remove()
+         overlay.remove()
+         numLayer.remove()
 diff --git a/package-lock.json b/package-lock.json
 index 2575e98..df6000c 100644
 --- a/package-lock.json
@@ -2259,10 +2609,10 @@ index ebc6a07..07f587d 100644
    "dsh": {
 diff --git a/test/auto-annotation.test.mjs b/test/auto-annotation.test.mjs
 new file mode 100644
-index 0000000..8dbd1d8
+index 0000000..9762f98
 --- /dev/null
 +++ b/test/auto-annotation.test.mjs
-@@ -0,0 +1,509 @@
+@@ -0,0 +1,510 @@
 +import test from 'node:test'
 +import assert from 'node:assert/strict'
 +import fs from 'node:fs'
@@ -2456,6 +2806,7 @@ index 0000000..8dbd1d8
 +    checkbox.dispatchEvent(new window.Event('change', { bubbles: true }))
 +    assert.deepEqual(JSON.parse(window.localStorage.getItem(SETTINGS_KEY)), {
 +      autoOpen: false, autoVoice: true, outsideClicks: 2, selectionBehavior: 'count',
++      defaultMode: 'ask', replyOrganization: 'auto',
 +    })
 +    assert.equal(settingCheckbox(document, 'autoOpen').checked, false)
 +    assert.equal(settingCheckbox(document, 'outsideClicks').value, '2')

@@ -191,6 +191,7 @@ test('设置开关可切换 autoOpen 并持久化；关闭后重新选中先出�
     checkbox.dispatchEvent(new window.Event('change', { bubbles: true }))
     assert.deepEqual(JSON.parse(window.localStorage.getItem(SETTINGS_KEY)), {
       autoOpen: false, autoVoice: true, outsideClicks: 2, selectionBehavior: 'count',
+      defaultMode: 'ask', replyOrganization: 'auto',
     })
     assert.equal(settingCheckbox(document, 'autoOpen').checked, false)
     assert.equal(settingCheckbox(document, 'outsideClicks').value, '2')
