@@ -53,6 +53,15 @@
     }
   },
   "license": "MIT",
+  "author": "刘俊彦（字镇朴）",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aiyinduiwoxiao/dsh-annotation.git"
+  },
+  "homepage": "https://github.com/aiyinduiwoxiao/dsh-annotation",
+  "bugs": {
+    "url": "https://github.com/aiyinduiwoxiao/dsh-annotation/issues"
+  },
   "engines": {
     "node": ">=20"
   }

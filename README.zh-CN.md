@@ -1,5 +1,9 @@
 # dsh-annotation
 
+作者：刘俊彦（字镇朴）  
+版权所有 (C) 2026 刘俊彦（字镇朴）  
+许可：MIT，完整条款见 [LICENSE](LICENSE)；原项目 Copyright (c) 2026 omdsh-dev，基于 [omdsh-dev/dsh-annotation](https://github.com/omdsh-dev/dsh-annotation)（MIT）。
+
 <div align="center">
 
 [English](./README.md) · **简体中文**
