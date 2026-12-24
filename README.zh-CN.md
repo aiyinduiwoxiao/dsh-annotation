@@ -214,3 +214,5 @@ npm run check   # 构建 + 语法检查 + 测试
 ## License
 
 MIT
+
+<a href="https://github.com/deepseek-ai/deepseek-harness"><img src="assets/dsh-badge.png" alt="powered by dsh" width="121" height="20"></a>
