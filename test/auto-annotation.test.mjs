@@ -133,6 +133,12 @@ function pendingQuotes(window) {
   return raw === null ? [] : JSON.parse(raw)
 }
 
+function pressedKeys(document, attribute) {
+  return [...document.querySelectorAll('[' + attribute + ']')]
+    .filter(button => button.getAttribute('aria-pressed') === 'true')
+    .map(button => button.getAttribute(attribute))
+}
+
 function setCurrentSession(window) {
   window.localStorage.setItem('dsh.sessions.current', JSON.stringify({ sessionId: 's1' }))
 }
@@ -504,6 +510,118 @@ test('语音转写按批注文本框的光标/选区插入，而不是追加到�
     await wait(100)
     assert.equal(textarea.value, 'a语音文字d')
     assert.equal(document.querySelector('.dsh-ann-input').selectionStart, 5)
+  } finally {
+    await fixture.close()
+  }
+})
+
+test('模式按钮单选：全局栏和小窗各只有一个 aria-pressed=true，小窗打开时全局栏跟随', async () => {
+  const fixture = mount({ autoOpen: true, autoVoice: false })
+  try {
+    const { document, window } = fixture
+    document.querySelector('[data-annotation-rail-mode="yes"]').click()
+    assert.deepEqual(pressedKeys(document, 'data-annotation-rail-mode'), ['yes'])
+    document.querySelector('[data-annotation-rail-mode="ok"]').click()
+    assert.deepEqual(pressedKeys(document, 'data-annotation-rail-mode'), ['ok'], '切换后旧模式必须取消高亮')
+    await fixture.selectAndSettle()
+    const card = document.querySelector('.dsh-ann-card')
+    assert.ok(card)
+    const textarea = card.querySelector('.dsh-ann-input')
+    textarea.value = '需要继续写'
+    textarea.dispatchEvent(new window.Event('input', { bubbles: true }))
+    card.querySelector('[data-annotation-mode="yes"]').click()
+    assert.deepEqual(pressedKeys(document, 'data-annotation-mode'), ['yes'])
+    assert.deepEqual(pressedKeys(document, 'data-annotation-rail-mode'), ['yes'], '小窗打开时模式栏跟随当前批注')
+    assert.equal(JSON.parse(window.localStorage.getItem(SETTINGS_KEY)).defaultMode, 'ok', '小窗内改模式不改全局默认')
+    card.querySelector('[data-annotation-mode="ask"]').click()
+    assert.deepEqual(pressedKeys(document, 'data-annotation-mode'), ['ask'])
+    assert.deepEqual(pressedKeys(document, 'data-annotation-rail-mode'), ['ask'])
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    assert.deepEqual(pressedKeys(document, 'data-annotation-rail-mode'), ['ok'], '关闭小窗后恢复显示全局默认模式')
+    assert.equal(pendingQuotes(window).length, 0)
+  } finally {
+    await fixture.close()
+  }
+})
+
+test('空白新批注点小窗模式直接保存并关闭，不用输入或语音', async () => {
+  const fixture = mount({ autoOpen: true, autoVoice: false })
+  try {
+    const { document, window } = fixture
+    await fixture.selectAndSettle()
+    const card = document.querySelector('.dsh-ann-card')
+    assert.ok(card)
+    card.querySelector('[data-annotation-mode="yes"]').click()
+    assert.equal(document.querySelector('.dsh-ann-card'), null, '保存后应关闭批注框')
+    const saved = pendingQuotes(window)
+    assert.equal(saved.length, 1)
+    assert.equal(saved[0].mode, 'yes')
+    assert.equal(saved[0].note, '')
+    assert.match(saved[0].text, /Selectable assistant reply text/)
+  } finally {
+    await fixture.close()
+  }
+})
+
+test('空白新批注点全局模式栏也直接保存，并把该模式记为新的默认', async () => {
+  const fixture = mount({ autoOpen: true, autoVoice: false })
+  try {
+    const { document, window } = fixture
+    await fixture.selectAndSettle()
+    assert.ok(document.querySelector('.dsh-ann-card'))
+    document.querySelector('[data-annotation-rail-mode="ok"]').click()
+    assert.equal(document.querySelector('.dsh-ann-card'), null)
+    const saved = pendingQuotes(window)
+    assert.equal(saved.length, 1)
+    assert.equal(saved[0].mode, 'ok')
+    assert.equal(saved[0].note, '')
+    assert.equal(JSON.parse(window.localStorage.getItem(SETTINGS_KEY)).defaultMode, 'ok')
+  } finally {
+    await fixture.close()
+  }
+})
+
+test('点过文本框或已有文字时，点模式只切换不代存', async () => {
+  const fixture = mount({ autoOpen: true, autoVoice: false })
+  try {
+    const { document, window } = fixture
+    await fixture.selectAndSettle()
+    const card = document.querySelector('.dsh-ann-card')
+    const textarea = card.querySelector('.dsh-ann-input')
+    textarea.focus()
+    textarea.dispatchEvent(new window.Event('focus'))
+    card.querySelector('[data-annotation-mode="yes"]').click()
+    assert.ok(document.querySelector('.dsh-ann-card'), '聚焦文本框后点模式不应自动保存')
+    assert.deepEqual(pressedKeys(document, 'data-annotation-mode'), ['yes'])
+    assert.equal(pendingQuotes(window).length, 0)
+    textarea.value = '继续写'
+    textarea.dispatchEvent(new window.Event('input', { bubbles: true }))
+    card.querySelector('[data-annotation-mode="ok"]').click()
+    assert.ok(document.querySelector('.dsh-ann-card'), '已有文字时点模式不应自动保存')
+    assert.deepEqual(pressedKeys(document, 'data-annotation-mode'), ['ok'])
+    assert.equal(pendingQuotes(window).length, 0)
+  } finally {
+    await fixture.close()
+  }
+})
+
+test('默认自动语音开着时，空白批注点模式立即保存，不等语音识别', async () => {
+  const fixture = mount(undefined, { voice: true })
+  try {
+    const { document, window } = fixture
+    await fixture.selectAndSettle()
+    await wait(60)
+    const card = document.querySelector('.dsh-ann-card')
+    assert.ok(card)
+    assert.match(card.querySelector('.dsh-ann-voice-status').textContent, /正在录音/)
+    card.querySelector('[data-annotation-mode="yes"]').click()
+    await wait(120)
+    assert.equal(document.querySelector('.dsh-ann-card'), null, '点模式应直接保存并关闭')
+    const saved = pendingQuotes(window)
+    assert.equal(saved.length, 1)
+    assert.equal(saved[0].mode, 'yes')
+    assert.equal(saved[0].note, '')
+    assert.equal(fixture.speechCalls.transcribe.length, 0, '不应为了空批注再识别语音')
   } finally {
     await fixture.close()
   }

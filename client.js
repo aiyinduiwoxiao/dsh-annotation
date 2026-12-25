@@ -70,13 +70,17 @@ window.__ModuleLoader__.load({
 
     // ============================== 样式 ==============================
     var STYLE_ID = 'annotation-for-dsh-style'
-    if (document.getElementById(STYLE_ID) === null) {
-      var style = document.createElement('style')
+    var style = document.getElementById(STYLE_ID)
+    if (style === null) {
+      style = document.createElement('style')
       style.id = STYLE_ID
-      style.textContent = [
+      document.head.appendChild(style)
+    }
+    // 客户端 HMR 重新执行本模块时也要更新样式；只创建一次会让旧规则卡在页面里。
+    style.textContent = [
         '[data-annotation-for-dsh] { all: initial; }',
         '[data-annotation-for-dsh] * { box-sizing: border-box; }',
-        '.dsh-ann-bar { position: fixed; z-index: 1200; display: flex; align-items: center;',
+        '.dsh-ann-bar { position: fixed; z-index: 80; display: flex; align-items: center;',
         '  gap: 2px; padding: 4px; border-radius: 12px;',
         '  border: 1px solid var(--dsw-alias-border-inverted);',
         '  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));',
@@ -106,7 +110,22 @@ window.__ModuleLoader__.load({
         '.dsh-ann-icon:hover { background: var(--dsw-alias-interactive-bg-hover);',
         '  color: var(--dsw-alias-label-secondary); }',
         '.dsh-ann-icon svg { width: 14px; height: 14px; }',
-        '.dsh-ann-card { position: fixed; z-index: 1201; width: 400px;',
+        // 模式按钮统一用 aria-pressed 表示单选状态，并强制重置宿主/其他插件可能给
+        // 裸 button 的背景色，避免全部按钮同时看起来被选中。
+        '.dsh-ann-mode-btn { border: 1px solid var(--dsw-alias-border-inverted) !important;',
+        '  border-radius: 8px; padding: 4px 8px; background: transparent !important;',
+        '  color: var(--dsw-alias-label-secondary) !important; font-family: inherit;',
+        '  font-size: var(--dsh-content-font-size, 14px); line-height: 1.4; cursor: pointer; }',
+        '.dsh-ann-mode-btn:hover { background: var(--dsw-alias-interactive-bg-hover) !important; }',
+        '.dsh-ann-mode-btn[aria-pressed="true"] {',
+        '  background: var(--dsw-alias-text-accent, #4c9aff) !important;',
+        '  color: #fff !important; border-color: var(--dsw-alias-text-accent, #4c9aff) !important; }',
+        '.dsh-ann-mode-btn[aria-pressed="true"]:hover {',
+        '  background: var(--dsw-alias-text-accent, #4c9aff) !important; }',
+        '.dsh-ann-mode-btn:focus-visible {',
+        '  outline: 2px solid var(--dsw-alias-text-accent, #4c9aff); outline-offset: 1px; }',
+        '.dsh-ann-mode-row .dsh-ann-mode-btn { padding: 3px 9px; }',
+        '.dsh-ann-card { position: fixed; z-index: 85; width: 400px;',
         '  max-width: calc(100vw - 16px); padding: 12px; border-radius: 12px;',
         '  border: 1px solid var(--dsw-alias-border-inverted);',
         '  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));',
@@ -179,9 +198,9 @@ window.__ModuleLoader__.load({
         '  border-radius: 6px; padding: 2px 4px; }',
         '.dsh-ann-error { color: var(--dsw-alias-state-error-primary, #ff7a7a);',
         '  font-size: 12px; margin-top: 8px; word-break: break-word; }',
-        '.dsh-ann-hl { position: fixed; z-index: 900; background: rgba(255, 195, 0, .15);',
+        '.dsh-ann-hl { position: fixed; z-index: 20; background: rgba(255, 195, 0, .15);',
         '  border-radius: 2px; pointer-events: none; animation: dsh-ann-fadein .15s ease; }',
-        '.dsh-ann-num { position: fixed; z-index: 940; display: inline-flex; align-items: center;',
+        '.dsh-ann-num { position: fixed; z-index: 30; display: inline-flex; align-items: center;',
         '  justify-content: center; min-width: 16px; height: 16px; padding: 0 4px;',
         '  border-radius: 8px; border: 1px solid rgba(255, 255, 255, .3);',
         '  background: var(--dsw-alias-text-accent, #4c9aff); color: #fff;',
@@ -219,9 +238,7 @@ window.__ModuleLoader__.load({
         // 可交互浮层始终使用不透明主题底色；菜单 token 在新版宿主可能带 alpha，
         // 默认状态、键盘聚焦和鼠标悬停都不能让正文穿透影响可读性。
         '@keyframes dsh-ann-fadein { from { opacity: 0; } to { opacity: 1; } }',
-      ].join('\n')
-      document.head.appendChild(style)
-    }
+    ].join('\n')
 
     // ============================== i18n（zh / en） ==============================
     // UI 文案与批注协议块双语化：当前语言由 DSH 的 locale 服务驱动
@@ -238,7 +255,7 @@ window.__ModuleLoader__.load({
         edit: {
           addTitle: '添加批注',
           editTitle: '编辑批注',
-          placeholder: '写下批注…（可留空，保存后仅标记原文）',
+          placeholder: '写下批注…（留空时点模式可直接保存）',
           save: '保存批注',
           delete: '删除这条批注',
         },
@@ -344,7 +361,7 @@ window.__ModuleLoader__.load({
         edit: {
           addTitle: 'Add annotation',
           editTitle: 'Edit annotation',
-          placeholder: 'Write a note… (optional; saving only marks the passage)',
+          placeholder: 'Write a note… (leave empty and click a mode to save)',
           save: 'Save annotation',
           delete: 'Delete this annotation',
         },
@@ -450,7 +467,7 @@ window.__ModuleLoader__.load({
         edit: {
           addTitle: 'Добавить аннотацию',
           editTitle: 'Изменить аннотацию',
-          placeholder: 'Примечание… (можно пустым: тогда фрагмент просто помечается)',
+          placeholder: 'Примечание… (оставьте пустым и нажмите режим, чтобы сохранить)',
           save: 'Сохранить аннотацию',
         },
         common: { cancel: 'Отмена' },
@@ -1557,17 +1574,17 @@ window.__ModuleLoader__.load({
       document.body.appendChild(host)
       var overlay = document.createElement('div')
       overlay.setAttribute('data-annotation-overlay', '')
-      overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:900;'
+      overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:20;'
       document.body.appendChild(overlay)
 
-      // 编号单独成层：overlay 是 z-index 900 的 stacking context，编号挂在里面
+      // 编号单独成层：overlay 是 z-index 20 的 stacking context，编号挂在里面
       // 只能跟着它走——既会被宿主里层级更高的内容压住，也会被输入框/头部的
       // 裁剪一起切掉（表现为「滚到输入框上就不显示」）。分层之后编号有自己
-      // 统一的层级（1100，仍低于胶囊/菜单层），不随宿主文档结构变化，也不再
+      // 统一的层级（35，仍低于胶囊/菜单层），不随宿主文档结构变化，也不再
       // 参与标记层的裁剪。
       var numLayer = document.createElement('div')
       numLayer.setAttribute('data-annotation-num-layer', '')
-      numLayer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1100;'
+      numLayer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:35;'
       document.body.appendChild(numLayer)
 
       var ui = {
@@ -1687,7 +1704,7 @@ window.__ModuleLoader__.load({
           var el = document.createElement('div')
           el.setAttribute('data-annotation-toast', '')
           el.textContent = msg
-          el.style.cssText = 'position:fixed;z-index:1300;left:50%;bottom:88px;transform:translateX(-50%);max-width:min(420px,calc(100vw - 24px));padding:8px 14px;border-radius:10px;background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));border:1px solid var(--dsw-alias-border-inverted);box-shadow:var(--dsw-shadow-lv3);color:var(--dsw-alias-label-primary);font-family:var(--dsw-font-family,system-ui);font-size:12px;pointer-events:none;'
+          el.style.cssText = 'position:fixed;z-index:90;left:50%;bottom:88px;transform:translateX(-50%);max-width:min(420px,calc(100vw - 24px));padding:8px 14px;border-radius:10px;background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));border:1px solid var(--dsw-alias-border-inverted);box-shadow:var(--dsw-shadow-lv3);color:var(--dsw-alias-label-primary);font-family:var(--dsw-font-family,system-ui);font-size:12px;pointer-events:none;'
           document.body.appendChild(el)
           if (toastTimer !== null) clearTimeout(toastTimer)
           toastTimer = setTimeout(function () {
@@ -2618,43 +2635,32 @@ window.__ModuleLoader__.load({
           modeLabel.style.cssText = 'color:var(--dsw-alias-label-tertiary);font-size:var(--dsh-content-font-size,14px);line-height:1.4;'
           modeLabel.textContent = t('mode.label')
           modeRow.appendChild(modeLabel)
-          var modeButtons = {}
-          function paintModeButton(btn, active) {
-            btn.style.background = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
-            btn.style.color = active ? '#fff' : 'var(--dsw-alias-label-secondary)'
-            btn.style.borderColor = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'var(--dsw-alias-border-inverted)'
-          }
-          function refreshModeButtons() {
-            for (var modeKey in modeButtons) {
-              if (Object.prototype.hasOwnProperty.call(modeButtons, modeKey)) {
-                paintModeButton(modeButtons[modeKey], modeKey === ui.modeDraft)
-              }
-            }
-          }
           var modeDefs = [
             { key: 'ask', label: t('mode.ask'), hint: t('mode.askHint') },
             { key: 'yes', label: t('mode.yes'), hint: t('mode.yesHint') },
             { key: 'ok', label: t('mode.ok'), hint: t('mode.okHint') },
           ]
+          modeRow.setAttribute('role', 'group')
+          modeRow.setAttribute('aria-label', t('mode.label'))
           for (var mi = 0; mi < modeDefs.length; mi++) {
             var modeBtn = document.createElement('button')
             modeBtn.type = 'button'
+            modeBtn.className = 'dsh-ann-mode-btn'
             modeBtn.textContent = modeDefs[mi].label
             modeBtn.title = modeDefs[mi].hint
             modeBtn.setAttribute('aria-label', modeDefs[mi].hint)
+            modeBtn.setAttribute('aria-pressed', modeDefs[mi].key === ui.modeDraft ? 'true' : 'false')
             modeBtn.setAttribute('data-annotation-mode', modeDefs[mi].key)
-            modeBtn.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;padding:3px 9px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:var(--dsh-content-font-size,14px);line-height:1.4;cursor:pointer;'
             ;(function (key) {
               modeBtn.addEventListener('click', function () {
                 ui.interacted = true
                 applyEditorModeKey(key)
-                if (typeof updateModeRail === 'function') updateModeRail()
+                // 空白新批注：点模式即视为完成，直接保存（不用再输入/说话）。
+                maybeModeOnlySave()
               })
             })(modeDefs[mi].key)
-            modeButtons[modeDefs[mi].key] = modeBtn
             modeRow.appendChild(modeBtn)
           }
-          refreshModeButtons()
           attachModeWheel(modeRow, function (dir) {
             var nextMode = stepModeKey(ui.modeDraft, dir)
             if (nextMode === ui.modeDraft) return
@@ -3219,6 +3225,7 @@ window.__ModuleLoader__.load({
         outsidePending = null
         ui.pendingAnchor = captureAnchor(ui.quote)
         render()
+        if (typeof updateModeRail === 'function') updateModeRail()
         if (settings.autoVoice) startVoice()
       }
 
@@ -3246,6 +3253,7 @@ window.__ModuleLoader__.load({
           ? placeAbove(rect, 40)
           : { left: 8, top: 8 }
         render()
+        if (typeof updateModeRail === 'function') updateModeRail()
       }
 
       /** 组装批注块；只有附带正文时才添加「提问：」分隔标记。 */
@@ -3455,10 +3463,11 @@ window.__ModuleLoader__.load({
         ui.lastKey = ''
         ui.editingId = null
         render()
+        if (typeof updateModeRail === 'function') updateModeRail()
       }
 
       // ---------- 输入框底部工具行的批注计数（N 条批注 · 悬浮看全部内容） ----------
-      var CHIP_FLOAT_STYLE = 'position:fixed;z-index:1150;display:none;align-items:center;gap:4px;height:22px;padding:0 10px;border-radius:11px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:11px;color:var(--dsw-alias-label-primary);cursor:default;animation:dsh-ann-pop .12s var(--ds-ease-in-out, ease);'
+      var CHIP_FLOAT_STYLE = 'position:fixed;z-index:60;display:none;align-items:center;gap:4px;height:22px;padding:0 10px;border-radius:11px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:11px;color:var(--dsw-alias-label-primary);cursor:default;animation:dsh-ann-pop .12s var(--ds-ease-in-out, ease);'
       var chipLayer = document.createElement('div')
       chipLayer.setAttribute('data-annotation-chip', '')
       chipLayer.style.cssText = CHIP_FLOAT_STYLE
@@ -3692,15 +3701,24 @@ window.__ModuleLoader__.load({
         var buttons = host.querySelectorAll('[data-annotation-mode]')
         for (var b = 0; b < buttons.length; b++) {
           var active = buttons[b].getAttribute('data-annotation-mode') === key
-          buttons[b].style.background = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
-          buttons[b].style.color = active ? '#fff' : 'var(--dsw-alias-label-secondary)'
-          buttons[b].style.borderColor = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'var(--dsw-alias-border-inverted)'
+          buttons[b].setAttribute('aria-pressed', active ? 'true' : 'false')
         }
       }
 
       function applyEditorModeKey(key) {
         ui.modeDraft = key
         paintEditorModeButtons(key)
+        if (typeof updateModeRail === 'function') updateModeRail()
+      }
+
+      /** 空白新批注且用户还没有碰过文本框：点模式就当作完成，直接保存。 */
+      function maybeModeOnlySave() {
+        if (ui.mode !== 'editing' || ui.editingId !== null) return false
+        if ((ui.noteDraft || '').trim() !== '') return false
+        // 聚焦过文本框、或语音结果已进入文本框时，用户显然准备继续写/说，不代存。
+        if (ui.taSelection !== null) return false
+        saveAnnotation()
+        return true
       }
 
       /** 鼠标停在模式控件上时，滚轮独立切换模式，不滚动会话。 */
@@ -3721,9 +3739,11 @@ window.__ModuleLoader__.load({
         }, { passive: false })
       }
 
-      function applyGlobalModeKey(key) {
+      function applyGlobalModeKey(key, options) {
+        var opts = options && typeof options === 'object' ? options : {}
         updateSetting('defaultMode', key)
         if (ui.mode === 'editing') applyEditorModeKey(key)
+        if (opts.quickSave !== false) maybeModeOnlySave()
         updateModeRail()
       }
 
@@ -3731,32 +3751,32 @@ window.__ModuleLoader__.load({
       var modeRail = document.createElement('div')
       modeRail.setAttribute('data-annotation-mode-rail', '')
       modeRail.setAttribute('role', 'group')
-      modeRail.style.cssText = 'position:fixed;z-index:1150;display:none;flex-direction:column;align-items:stretch;gap:3px;padding:4px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);opacity:.82;'
+      modeRail.style.cssText = 'position:fixed;z-index:50;display:none;flex-direction:column;align-items:stretch;gap:3px;padding:4px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);opacity:.82;'
       var modeRailLabel = document.createElement('div')
       modeRailLabel.style.cssText = 'text-align:center;font-size:var(--dsh-content-font-size,14px);line-height:1.2;color:var(--dsw-alias-label-tertiary);padding:2px 0 1px;'
       modeRail.appendChild(modeRailLabel)
       var modeRailButtons = {}
       var modeRailKeys = ['ask', 'yes', 'ok']
       function paintModeRailButton(btn, active) {
-        btn.style.background = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'transparent'
-        btn.style.color = active ? '#fff' : 'var(--dsw-alias-label-secondary)'
-        btn.style.borderColor = active ? 'var(--dsw-alias-text-accent,#4c9aff)' : 'var(--dsw-alias-border-inverted)'
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false')
       }
       for (var mri = 0; mri < modeRailKeys.length; mri++) {
         ;(function (key) {
           var btn = document.createElement('button')
           btn.type = 'button'
+          btn.className = 'dsh-ann-mode-btn'
+          btn.setAttribute('aria-pressed', 'false')
           btn.setAttribute('data-annotation-rail-mode', key)
-          btn.style.cssText = 'border:1px solid var(--dsw-alias-border-inverted);border-radius:8px;padding:4px 8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:var(--dsh-content-font-size,14px);line-height:1.4;cursor:pointer;'
           btn.addEventListener('click', function () { applyGlobalModeKey(key) })
           modeRailButtons[key] = btn
           modeRail.appendChild(btn)
         })(modeRailKeys[mri])
       }
       attachModeWheel(modeRail, function (dir) {
-        var nextMode = stepModeKey(settings.defaultMode, dir)
-        if (nextMode === settings.defaultMode) return
-        applyGlobalModeKey(nextMode)
+        var current = ui.mode === 'editing' ? ui.modeDraft : settings.defaultMode
+        var nextMode = stepModeKey(current, dir)
+        if (nextMode === current) return
+        applyGlobalModeKey(nextMode, { quickSave: false })
       })
       document.body.appendChild(modeRail)
 
@@ -3772,7 +3792,7 @@ window.__ModuleLoader__.load({
           btn.textContent = t('mode.' + key)
           btn.title = t('mode.' + key + 'Hint')
           btn.setAttribute('aria-label', t('mode.' + key + 'Hint'))
-          paintModeRailButton(btn, settings.defaultMode === key)
+          paintModeRailButton(btn, (ui.mode === 'editing' ? ui.modeDraft : settings.defaultMode) === key)
         }
         var content = bodyContentRect()
         if (content === null) {
@@ -3804,7 +3824,7 @@ window.__ModuleLoader__.load({
         if (ui.quotes.length === 0) return
         var el = document.createElement('div')
         el.className = 'dsh-ann-tip'
-        el.style.cssText = 'position:fixed;z-index:1160;box-sizing:border-box;width:420px;max-width:calc(100vw - 16px);padding:10px 12px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);line-height:1.5;color:var(--dsw-alias-label-primary);'
+        el.style.cssText = 'position:fixed;z-index:70;box-sizing:border-box;width:420px;max-width:calc(100vw - 16px);padding:10px 12px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);line-height:1.5;color:var(--dsw-alias-label-primary);'
         var head = document.createElement('div')
         head.style.cssText = 'font-weight:600;margin-bottom:6px;'
         head.textContent = t('tip.title', { n: ui.quotes.length })
@@ -3816,10 +3836,16 @@ window.__ModuleLoader__.load({
           var num = document.createElement('span')
           num.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-right:6px;border-radius:9px;background:var(--dsw-alias-text-accent,#4c9aff);color:#fff;font-size:var(--dsh-content-font-size,14px);font-weight:700;'
           num.textContent = String(i + 1)
+          var modeKey = q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask'
+          var modeTag = document.createElement('span')
+          modeTag.style.cssText = 'display:inline-block;margin-right:6px;padding:0 6px;border:1px solid var(--dsw-alias-border-inverted);border-radius:6px;font-size:var(--dsh-content-font-size,14px);line-height:1.4;color:var(--dsw-alias-label-secondary);'
+          modeTag.textContent = t('mode.' + modeKey)
+          modeTag.title = t('mode.' + modeKey + 'Hint')
           var body = document.createElement('span')
           body.style.cssText = 'font-size:var(--dsh-content-font-size,14px);line-height:1.5;color:var(--dsw-alias-label-tertiary);'
           body.textContent = truncate(quoteWithSource(q), 100)
           item.appendChild(num)
+          item.appendChild(modeTag)
           item.appendChild(body)
           if (q.note !== undefined && q.note.trim() !== '') {
             var note = document.createElement('div')
@@ -4104,7 +4130,7 @@ window.__ModuleLoader__.load({
             tipActiveHide = { keep: bubbleKeep, hide: bubbleHide }
             var el = document.createElement('div')
             el.className = 'dsh-ann-tip'
-            el.style.cssText = 'position:fixed;z-index:1160;box-sizing:border-box;width:300px;max-width:calc(100vw - 16px);padding:10px 12px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:12px;color:var(--dsw-alias-label-primary);'
+            el.style.cssText = 'position:fixed;z-index:70;box-sizing:border-box;width:300px;max-width:calc(100vw - 16px);padding:10px 12px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:12px;color:var(--dsw-alias-label-primary);'
             var head = document.createElement('div')
             head.style.cssText = 'font-weight:600;margin-bottom:6px;'
             head.textContent = t('bubble.title', { n: list.length })
@@ -4651,7 +4677,7 @@ window.__ModuleLoader__.load({
             var r = rects[i]
             if (r.width <= 0 || r.height <= 0) continue
             var box = document.createElement('div')
-            box.style.cssText = 'position:fixed;z-index:1199;pointer-events:none;box-sizing:border-box;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;border:1px solid rgba(76,154,255,.8);background:rgba(76,154,255,.16);border-radius:3px;transition:opacity .35s ease;'
+            box.style.cssText = 'position:fixed;z-index:45;pointer-events:none;box-sizing:border-box;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;border:1px solid rgba(76,154,255,.8);background:rgba(76,154,255,.16);border-radius:3px;transition:opacity .35s ease;'
             document.body.appendChild(box)
             boxes.push(box)
           }

@@ -70,6 +70,8 @@ Select any text in an assistant reply to annotate it (the annotation body may be
 > 8. **Mode wheel stops at the ends** (1.4.11-fork.19, 2026-12-19): wheel switching no longer wraps; it stops at Ask or OK, so with only three keys an extra notch does not make positioning harder.
 >
 > 9. **Annotation count docked into the composer tool row** (1.4.11-fork.20, 2026-12-25): the annotation count moves from a floating pill above the input to the leftmost entry of the right-hand control group in the composer's bottom tool row (`conversation.input.right`, just left of the model selector, visually near the middle), showing an annotation icon with a numeric badge; hover still opens the full annotation panel. When the official "Back to bottom" button exists, a matching icon button is mirrored next to the count and the original button in the chat view is hidden. After another plugin sends annotations directly, it can clear pending annotations in the source session by id through the `dsh-annotation:remove-pending` event on `window`.
+>
+> 10. **Single-select modes, empty mode-click save, and layering** (1.4.11-fork.21, 2026-12-25): mode buttons are now single-select (only one highlighted; the global rail follows the annotation being edited and returns to the default when it closes); clicking Ask / Yes / OK on an empty new annotation saves and closes it immediately without typing or waiting for voice (if the textarea was focused or the annotation already has text, a mode click only switches the mode); annotation overlays now sit below other plugins' floating windows and host menus; the pending-annotation hover list shows each item's mode.
 
 Form: official **bundle plugin** (`dsh.bundle` + a `dsh.client` declaration in package.json, injected into the browser via client-modules; the Node half is an empty implementation). **Zero core changes** — no DSH files are touched; `cordis.patch.yml` only inserts its own id once.
 
@@ -87,7 +89,7 @@ Sidebar file annotations (DSH 0.1.6-alpha.1): select plain text, Markdown, or co
 | Cross-turn collection | Any number of annotations accumulate across messages/turns, numbered from 1 |
 | Annotation count icon | Leftmost entry of the composer bottom tool row's right-hand control group (left of the model selector, visually near the middle), showing an annotation icon + numeric badge; hover shows every annotation, deletable individually |
 | Enter sends with your message | Annotation block + the question in the input box are sent to the model together (the model receives the full content) |
-| Annotation modes | Mark each annotation Ask / Yes / OK (Yes comes before OK); a global default-mode rail sits left of the message column, overridable per annotation; the block carries `[ask]/[ok]/[yes]` tags; mode controls follow the body font size and switch modes on wheel while hovered (stops at the ends, no wrap) |
+| Annotation modes | Mark each annotation Ask / Yes / OK (Yes comes before OK); a global default-mode rail sits left of the message column, overridable per annotation; only one mode is highlighted, and the rail follows the annotation being edited; clicking a mode on an empty new annotation saves immediately; the block carries `[ask]/[ok]/[yes]` tags; mode controls follow the body font size and switch on wheel while hovered (stops at the ends, no wrap); sits below other plugins' windows and host menus |
 | Quick insert | Only the single characters 何/用/知 remain in the annotation box; click inserts one, while pressing and dragging across characters inserts the joined string at once |
 | Reply organization | Settings choose Auto / One by one / Overall; Auto uses overall when there are more than five annotations or any OK/Yes, otherwise one by one |
 | Hidden in your bubble | The annotation block is removed from your bubble's DOM the moment you send (before the browser paints), leaving an `annotated passage\|` chip before the question (hover for all items and the count); historical messages self-heal after a refresh |
@@ -195,6 +197,7 @@ npm run check   # build + syntax checks + tests
 
 | Version | Highlights |
 |---|---|
+| v1.4.11-fork.21 | Mode buttons become single-select (fix stale highlights); clicking a mode on an empty new annotation saves it; the global rail follows the annotation being edited; overlays move below other plugins' windows and host menus; pending hover list shows modes |
 | v1.4.11-fork.20 | Annotation count moves to the leftmost entry of the composer tool row's right-hand control group (icon + numeric badge); mirrors the official "Back to bottom" button when present; other plugins can clear source annotations after sending via the remove-pending event |
 | v1.4.11-fork.19 | Mode wheel switching stops at the ends instead of wrapping |
 | v1.4.11-fork.18 | Yes and OK stay separate; mode order becomes Ask → Yes → OK across the rail, annotation box, and wheel |
