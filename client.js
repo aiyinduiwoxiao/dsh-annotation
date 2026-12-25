@@ -1276,6 +1276,22 @@ window.__ModuleLoader__.load({
       return PENDING_STORAGE_PREFIX + encodeURIComponent(String(sessionId))
     }
 
+    /** Temporary diagnostic for the pending-annotation send path; remove after verification. */
+    function logPendingDebug(stage, quotes) {
+      console.log('[annotation-debug] ' + stage, {
+        at: new Date().toISOString(),
+        count: quotes.length,
+        quotes: quotes.map(function (q) {
+          return {
+            id: q.id || '',
+            seqKey: q.seqKey || '',
+            mode: normalizeModeKey(q.mode),
+            text: (q.text || '').slice(0, 24),
+          }
+        }),
+      })
+    }
+
     function parsePendingQuotes(raw) {
       if (typeof raw !== 'string' || raw === '') return []
       try {
@@ -3403,6 +3419,7 @@ window.__ModuleLoader__.load({
             showToast(t('toast.skipCommand'))
             return false
           }
+          logPendingDebug('attach', ui.quotes)
           // 草稿已含批注块（上次追加未发送）→ 不重复追加（zh/en 双哨兵）。
           if (hasAnnotationBlock(draft)) {
             annotationAttached = true
@@ -3460,6 +3477,7 @@ window.__ModuleLoader__.load({
               ui.noteDraft = ''
               ui.error = null
               writeCurrentPendingQuotes()
+              logPendingDebug('save-edit', ui.quotes)
               closeToolbar()
               updateChip()
               renderMarkers()
@@ -3489,6 +3507,7 @@ window.__ModuleLoader__.load({
           })
         }
         writeCurrentPendingQuotes()
+        logPendingDebug('save', ui.quotes)
         ui.pendingAnchor = null
         ui.noteDraft = ''
         ui.error = null
@@ -4033,6 +4052,7 @@ window.__ModuleLoader__.load({
                   ...(q.sourceUrl ? { sourceUrl: q.sourceUrl, sourcePath: q.sourcePath } : {}),
                 }
               })
+              logPendingDebug('clear', ui.quotes)
               ui.quotes = []
               annotationAttached = false
               writeCurrentPendingQuotes()
