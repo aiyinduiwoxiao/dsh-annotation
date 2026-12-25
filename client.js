@@ -2310,6 +2310,8 @@ window.__ModuleLoader__.load({
           ui.selectionRoot = rootEl
           ui.error = null
           ui.pos = p
+          // 左侧全局默认是肯定模式时，选中即直接生成批注，不打开小窗。
+          if (autoAnnotateSelectedAffirm()) return
           if (settings.autoOpen) {
             // 选中即批注：跳过「批注」工具条，直接打开编辑框。保持原选区
             // （编辑框最初不抢焦点），让右键 / 点击别处 / 复制键仍能取消。
@@ -2700,10 +2702,12 @@ window.__ModuleLoader__.load({
             modeBtn.setAttribute('data-annotation-mode', modeDefs[mi].key)
             ;(function (key) {
               modeBtn.addEventListener('click', function () {
+                var wasActive = ui.modeDraft === key
                 ui.interacted = true
                 applyEditorModeKey(key)
-                // 只有肯定模式点一下就完成；问/补/改只切换，语音继续。
+                // 肯定点一下完成；问只有在已选中时再点才完成；补/改只切换。
                 if (key === 'affirm') completeEditingByMode()
+                else if (key === 'ask' && wasActive) saveAnnotation()
               })
             })(modeDefs[mi].key)
             modeRow.appendChild(modeBtn)
@@ -3281,7 +3285,6 @@ window.__ModuleLoader__.load({
         outsidePending = null
         ui.pendingAnchor = captureAnchor(ui.quote)
         render()
-        if (typeof updateModeRail === 'function') updateModeRail()
         if (settings.autoVoice) startVoice()
       }
 
@@ -3311,7 +3314,6 @@ window.__ModuleLoader__.load({
           ? placeAbove(rect, 40)
           : { left: 8, top: 8 }
         render()
-        if (typeof updateModeRail === 'function') updateModeRail()
       }
 
       /** 组装批注块；只有附带正文时才添加「提问：」分隔标记。 */
@@ -3497,6 +3499,32 @@ window.__ModuleLoader__.load({
         if (resumeSelection) resumeSelectionAfterAutoSave(text, pendingNextSelection)
       }
 
+      /** 全局默认模式为肯定时，选中文字直接保存一条空批注，不打开小窗。 */
+      function autoAnnotateSelectedAffirm() {
+        if (!settings.autoOpen || !isAffirmModeKey(normalizeModeKey(settings.defaultMode))) return false
+        if (ui.mode !== 'closed') return false
+        var text = ui.quote
+        if (text === '') return false
+        var anchor = captureAnchor(text)
+        var duplicate = ui.quotes.some(function (q) {
+          return q.text === text && (q.sourceUrl || '') === (anchor.sourceUrl || '')
+        })
+        if (duplicate) return true
+        // 借用统一保存路径，但不 render 编辑框：暂时标记 editing 让 closeToolbar 正常收尾。
+        ui.mode = 'editing'
+        ui.modeDraft = 'affirm'
+        ui.noteDraft = ''
+        ui.editingId = null
+        ui.autoOpened = false
+        ui.interacted = false
+        ui.settingsOpen = false
+        ui.pendingAnchor = anchor
+        ui.pendingNextSelection = null
+        ui.error = null
+        saveAnnotation({ skipFocus: true })
+        return true
+      }
+
       function removeQuote(id) {
         ui.quotes = ui.quotes.filter(function (q) { return q.id !== id })
         writeCurrentPendingQuotes()
@@ -3524,7 +3552,6 @@ window.__ModuleLoader__.load({
         ui.lastKey = ''
         ui.editingId = null
         render()
-        if (typeof updateModeRail === 'function') updateModeRail()
       }
 
       // ---------- 输入框底部工具行的批注计数（N 条批注 · 悬浮看全部内容） ----------
@@ -3760,10 +3787,6 @@ window.__ModuleLoader__.load({
         if (key === 'affirm') return t('mode.affirmHint')
         return t('mode.' + key + 'Hint')
       }
-      /** 当前“有效模式”：编辑中是当前批注，否则是全局默认；旧值统一归一。 */
-      function currentModeKey() {
-        return normalizeModeKey(ui.mode === 'editing' ? ui.modeDraft : settings.defaultMode)
-      }
 
       // 快速补全只保留这三个单字；点击依次插入，供用户自行组合（如 何用、何知）。
       var QUICK_COMPLETIONS = ['何', '用', '知']
@@ -3784,7 +3807,6 @@ window.__ModuleLoader__.load({
       function applyEditorModeKey(key) {
         ui.modeDraft = key
         paintEditorModeButtons(key)
-        if (typeof updateModeRail === 'function') updateModeRail()
       }
 
       /** 点模式直接完成：取消语音并保存；纯语音草稿直接丢弃，手写内容保留。 */
@@ -3816,12 +3838,8 @@ window.__ModuleLoader__.load({
         }, { passive: false })
       }
 
-      function applyGlobalModeKey(key, options) {
-        var opts = options && typeof options === 'object' ? options : {}
+      function applyGlobalModeKey(key) {
         updateSetting('defaultMode', key)
-        if (ui.mode === 'editing') applyEditorModeKey(key)
-        // 左侧栏只有选择「肯定」时才完成当前批注；选「问」只切模式。
-        if (opts.complete !== false && key === 'affirm' && ui.mode === 'editing') completeEditingByMode()
         updateModeRail()
       }
 
@@ -3848,10 +3866,10 @@ window.__ModuleLoader__.load({
         })(modeRailKeys[mri])
       }
       attachModeWheel(modeRail, function (dir) {
-        var current = currentModeKey()
+        var current = normalizeModeKey(settings.defaultMode)
         var nextMode = stepModeKey(current, dir)
         if (nextMode === current) return
-        applyGlobalModeKey(nextMode, { complete: false })
+        applyGlobalModeKey(nextMode)
       })
       document.body.appendChild(modeRail)
 
@@ -3865,7 +3883,7 @@ window.__ModuleLoader__.load({
           btn.textContent = modeButtonText(key)
           btn.title = modeButtonHint(key)
           btn.setAttribute('aria-label', modeButtonHint(key))
-          paintModeRailButton(btn, currentModeKey() === key)
+          paintModeRailButton(btn, normalizeModeKey(settings.defaultMode) === key)
         }
         var content = bodyContentRect()
         if (content === null) {

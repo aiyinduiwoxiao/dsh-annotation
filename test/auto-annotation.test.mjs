@@ -553,7 +553,7 @@ test('模式有问/肯定/补/改四档：肯定默认叫好，可改成对或�
     assert.deepEqual(pressedKeys(document, 'data-annotation-mode'), ['ask'])
     card.querySelector('.dsh-ann-mode-row').dispatchEvent(new window.WheelEvent('wheel', { deltaY: 24, bubbles: true, cancelable: true }))
     assert.deepEqual(pressedKeys(document, 'data-annotation-mode'), ['affirm'])
-    assert.deepEqual(pressedKeys(document, 'data-annotation-rail-mode'), ['affirm'], '小窗打开时全局栏跟随当前批注')
+    assert.deepEqual(pressedKeys(document, 'data-annotation-rail-mode'), ['ask'], '小窗内切换模式不应让左侧跳动')
     assert.equal(JSON.parse(window.localStorage.getItem(SETTINGS_KEY)).defaultMode, 'ask', '小窗内切模式不改全局默认')
     assert.equal(pendingQuotes(window).length, 0, '滚轮只切换模式，不代存')
     card.querySelector('.dsh-ann-ghost').click()
@@ -571,6 +571,7 @@ test('模式有问/肯定/补/改四档：肯定默认叫好，可改成对或�
     assert.deepEqual([...card.querySelectorAll('[data-annotation-mode]')].map(button => button.textContent), ['问', '定', '补', '改'])
     assert.deepEqual(railButtons().map(button => button.textContent), ['问', '定', '补', '改'])
     assert.deepEqual(pressedKeys(document, 'data-annotation-mode'), ['affirm'])
+    assert.deepEqual(pressedKeys(document, 'data-annotation-rail-mode'), ['ask'], '改肯定标签也不改全局默认高亮')
     assert.equal(pendingQuotes(window).length, 0)
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   } finally {
@@ -578,7 +579,7 @@ test('模式有问/肯定/补/改四档：肯定默认叫好，可改成对或�
   }
 })
 
-test('小窗里点问/补/改只切换不完成，点肯定才完成并保留手写内容', async () => {
+test('小窗里未选中的问/补/改只切换，已选中的问再点才完成', async () => {
   const fixture = mount({ autoOpen: true, autoVoice: false })
   try {
     const { document, window } = fixture
@@ -588,13 +589,39 @@ test('小窗里点问/补/改只切换不完成，点肯定才完成并保留手
     const textarea = card.querySelector('.dsh-ann-input')
     textarea.value = '手写批注'
     textarea.dispatchEvent(new window.Event('input', { bubbles: true }))
-    for (const mode of ['ask', 'supplement', 'change']) {
+    for (const mode of ['supplement', 'change']) {
       card.querySelector('[data-annotation-mode="' + mode + '"]').click()
       assert.ok(document.querySelector('.dsh-ann-card'), '点' + mode + '不应完成批注')
       assert.equal(document.querySelector('.dsh-ann-input').value, '手写批注')
       assert.deepEqual(pressedKeys(document, 'data-annotation-mode'), [mode])
       assert.equal(pendingQuotes(window).length, 0)
     }
+    // 现在选中的是「改」，点「问」只切换；再点已经选中的「问」才完成。
+    card.querySelector('[data-annotation-mode="ask"]').click()
+    assert.ok(document.querySelector('.dsh-ann-card'), '未选中的问只切换，不完成')
+    assert.deepEqual(pressedKeys(document, 'data-annotation-mode'), ['ask'])
+    assert.equal(pendingQuotes(window).length, 0)
+    card.querySelector('[data-annotation-mode="ask"]').click()
+    assert.equal(document.querySelector('.dsh-ann-card'), null, '已选中的问再点应完成')
+    const saved = pendingQuotes(window)
+    assert.equal(saved.length, 1)
+    assert.equal(saved[0].mode, 'ask')
+    assert.equal(saved[0].note, '手写批注')
+  } finally {
+    await fixture.close()
+  }
+})
+
+test('小窗里点肯定完成并保留手写内容', async () => {
+  const fixture = mount({ autoOpen: true, autoVoice: false })
+  try {
+    const { document, window } = fixture
+    await fixture.selectAndSettle()
+    const card = document.querySelector('.dsh-ann-card')
+    assert.ok(card)
+    const textarea = card.querySelector('.dsh-ann-input')
+    textarea.value = '手写批注'
+    textarea.dispatchEvent(new window.Event('input', { bubbles: true }))
     card.querySelector('[data-annotation-mode="affirm"]').click()
     assert.equal(document.querySelector('.dsh-ann-card'), null, '点肯定应直接完成')
     const saved = pendingQuotes(window)
@@ -628,30 +655,44 @@ test('小窗里点模式完成时丢弃纯语音识别内容', async () => {
   }
 })
 
-test('左侧模式栏选问/补/改只切换，选肯定才完成批注', async () => {
+test('左侧模式栏只改全局默认，不影响已经打开的小窗', async () => {
   const fixture = mount({ autoOpen: true, autoVoice: false })
   try {
     const { document, window } = fixture
     await fixture.selectAndSettle()
     assert.ok(document.querySelector('.dsh-ann-card'))
-    for (const mode of ['ask', 'supplement', 'change']) {
+    for (const mode of ['supplement', 'change', 'affirm', 'ask']) {
       document.querySelector('[data-annotation-rail-mode="' + mode + '"]').click()
       assert.ok(document.querySelector('.dsh-ann-card'), '选' + mode + '不应完成批注')
+      assert.deepEqual(pressedKeys(document, 'data-annotation-mode'), ['ask'], '左栏不应改动小窗内的模式')
       assert.deepEqual(pressedKeys(document, 'data-annotation-rail-mode'), [mode])
       assert.equal(pendingQuotes(window).length, 0)
     }
-    document.querySelector('[data-annotation-rail-mode="affirm"]').click()
-    assert.equal(document.querySelector('.dsh-ann-card'), null)
-    const saved = pendingQuotes(window)
-    assert.equal(saved.length, 1)
-    assert.equal(saved[0].mode, 'affirm')
-    assert.equal(JSON.parse(window.localStorage.getItem(SETTINGS_KEY)).defaultMode, 'affirm')
+    assert.equal(JSON.parse(window.localStorage.getItem(SETTINGS_KEY)).defaultMode, 'ask')
   } finally {
     await fixture.close()
   }
 })
 
-test('默认自动语音开着时，点问不中断语音，点肯定才完成并丢弃语音', async () => {
+test('左侧默认肯定时，选中文字直接生成批注，不打开小窗', async () => {
+  const fixture = mount({ autoOpen: true, autoVoice: false, defaultMode: 'affirm' })
+  try {
+    const { document, window } = fixture
+    await fixture.selectAndSettle()
+    assert.equal(document.querySelector('.dsh-ann-card'), null, '不应打开小窗')
+    const saved = pendingQuotes(window)
+    assert.equal(saved.length, 1)
+    assert.equal(saved[0].mode, 'affirm')
+    assert.equal(saved[0].note, '')
+    assert.match(saved[0].text, /Selectable assistant reply text/)
+    await fixture.selectAndSettle()
+    assert.equal(pendingQuotes(window).length, 1, '同一段不应重复生成')
+  } finally {
+    await fixture.close()
+  }
+})
+
+test('默认自动语音开着时，切换模式不中断语音，点肯定才完成并丢弃语音', async () => {
   const fixture = mount(undefined, { voice: true })
   try {
     const { document, window } = fixture
@@ -660,9 +701,13 @@ test('默认自动语音开着时，点问不中断语音，点肯定才完成�
     const card = document.querySelector('.dsh-ann-card')
     assert.ok(card)
     assert.match(card.querySelector('.dsh-ann-voice-status').textContent, /正在录音/)
+    card.querySelector('[data-annotation-mode="supplement"]').click()
+    assert.ok(document.querySelector('.dsh-ann-card'), '点补不应完成')
+    assert.match(document.querySelector('.dsh-ann-voice-status').textContent, /正在录音/, '点补不应中断语音')
+    assert.equal(pendingQuotes(window).length, 0)
     card.querySelector('[data-annotation-mode="ask"]').click()
-    assert.ok(document.querySelector('.dsh-ann-card'), '点问不应完成')
-    assert.match(document.querySelector('.dsh-ann-voice-status').textContent, /正在录音/, '点问不应中断语音')
+    assert.ok(document.querySelector('.dsh-ann-card'), '未选中的问只切换，不应完成')
+    assert.match(document.querySelector('.dsh-ann-voice-status').textContent, /正在录音/, '切换到问不应中断语音')
     assert.equal(pendingQuotes(window).length, 0)
     card.querySelector('[data-annotation-mode="affirm"]').click()
     await wait(120)
