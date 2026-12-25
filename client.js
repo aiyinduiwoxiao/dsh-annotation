@@ -34,6 +34,9 @@
 //      重采样为 16kHz 单声道 PCM16 WAV；未启用语音插件时降级为不可用提示。
 //      autoOpen 打开的编辑框不抢焦点，右键 / 点击别处 / 复制键会取消尚未
 //      交互的自动批注（正在录音也会被取消）。
+//  10. 语音速纠联动：页面启用 dsh-voice-edit 时，批注框的语音按钮与粘贴会先
+//      调用它暴露的 processInsertion，用同一份设置和词库做自动替换、去空格、
+//      去标点；未启用时保持原行为；词框与单击选词不进入批注小窗。
 //
 // 消息格式（zh）：我批注了以下 N 处内容…\n\n1. 原文\n   批注：…\n\n
 //           请用「Annotation 1：…」…\n\n提问：
@@ -1909,19 +1912,50 @@ window.__ModuleLoader__.load({
         return { ta: ta, value: value, start: start, end: end }
       }
 
+      /** dsh-voice-edit 暴露的页面接口；未启用该插件时保持原行为。 */
+      function voiceEditBridge() {
+        var api = window.__dshVoiceEdit
+        if (api === null || api === undefined || typeof api !== 'object') return null
+        return typeof api.processInsertion === 'function' ? api : null
+      }
+
+      function processWithVoiceEdit(draft, start, end, text, channel) {
+        var api = voiceEditBridge()
+        if (api === null) return null
+        try {
+          var result = api.processInsertion(draft, start, end, text, channel)
+          if (result === null || result === undefined || typeof result !== 'object') return null
+          if (typeof result.draft !== 'string') return null
+          var caret = Number(result.caret)
+          if (!Number.isFinite(caret)) return null
+          return {
+            draft: result.draft,
+            caret: Math.max(0, Math.min(result.draft.length, Math.floor(caret))),
+          }
+        } catch (failure) {
+          try { console.warn('[annotation] voice-edit processInsertion failed', failure) } catch (_) { /* ignore */ }
+          return null
+        }
+      }
+
       function applyVoiceText(text, focus, fromVoice) {
         var loc = voiceInsertionRange()
         var next = loc.value.slice(0, loc.start) + text + loc.value.slice(loc.end)
-        ui.noteDraft = next
-        ui.interacted = true
+        var caret = loc.start + text.length
         if (fromVoice) {
+          var processed = processWithVoiceEdit(loc.value, loc.start, loc.end, text, 'voice')
+          if (processed !== null) {
+            next = processed.draft
+            caret = processed.caret
+          }
           // 用户没自己打过字时，整段内容都算语音；点模式完成时可以整段丢弃。
           if (!ui.noteTyped) ui.noteVoiceOnly = true
         } else {
           ui.noteTyped = true
           ui.noteVoiceOnly = false
         }
-        var caret = loc.start + text.length
+        ui.noteDraft = next
+        ui.interacted = true
         ui.taSelection = { start: caret, end: caret }
         if (loc.ta !== null && loc.ta.isConnected) {
           loc.ta.value = next
@@ -2750,6 +2784,22 @@ window.__ModuleLoader__.load({
             ui.noteTyped = true
             ui.noteVoiceOnly = false
             rememberTaSelection()
+          })
+          ta.addEventListener('paste', function (e) {
+            if (voiceEditBridge() === null) return
+            var clipboard = e.clipboardData
+            if (clipboard === null || clipboard === undefined || typeof clipboard.getData !== 'function') return
+            var text = ''
+            try { text = clipboard.getData('text/plain') } catch (_) { text = '' }
+            if (typeof text !== 'string' || text === '') return
+            var start = typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length
+            var end = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : start
+            var processed = processWithVoiceEdit(ta.value, start, end, text, 'paste')
+            if (processed === null) return
+            e.preventDefault()
+            ta.value = processed.draft
+            try { ta.setSelectionRange(processed.caret, processed.caret) } catch (_) { /* ignore */ }
+            ta.dispatchEvent(new window.Event('input', { bubbles: true }))
           })
           ta.addEventListener('focus', function () {
             ui.interacted = true

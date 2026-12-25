@@ -73,6 +73,8 @@
 > 12. **扩展补/改，增加「定」**（1.4.11-fork.23，2026-12-25）：保留问/肯定，新增「补」（补充说明）和「改」（修改或重写）；肯定标签可选「好/对/定」（默认好；选好=问好，选定=定了）。小窗和左栏都只有肯定模式点一下直接完成；问/补/改只切换模式、不完成、不中断语音（补/改通常需要实际内容）。去掉「模式」标签行，滚轮切换提示移到 README 开头。批注块新增 `[supplement]`/`[change]` 语义说明，历史肯定标记仍兼容。第 11 条「小窗点任一模式直接完成」由本条收紧为仅肯定模式。
 >
 > 13. **左右独立、选字直批与问的二次点击完成**（1.4.11-fork.24，2026-12-25）：左栏只设全局默认，不再跟随或改动已打开的小窗，也不再在小窗打开时完成批注；小窗里点「问」时，若当前不是问只切换，当前已经是问再点一下才完成；补/改仍只切换；肯定仍点一下完成。左侧全局默认是肯定且启用「选中即批注」时，选中文字直接生成肯定批注（空正文），不打开小窗；同一段不重复生成。以上取代第 12 条中左栏完成和小窗点问的规则。
+>
+> 14. **语音速纠联动**（1.4.11-fork.25，2026-12-25）：页面启用 dsh-voice-edit 时，批注框的语音按钮和粘贴会通过其跨插件接口使用同一份设置与词库，执行自动替换、去空格和去标点；粘贴受 dsh-voice-edit 的「处理粘贴的文字」开关控制，语音按钮不需要该开关。未启用 dsh-voice-edit 时保持原行为；词框与单击选词不进入批注小窗。
 
 形态：官方 **bundle 插件**（`dsh.bundle` + package.json `dsh.client` 声明，经 client-modules 注入浏览器端，Node half 为空实现）。**零核心改动**——不改 DSH 本体任何文件，`cordis.patch.yml` 仅一次 `insert` 自身 id。
 
@@ -85,6 +87,7 @@
 | 划词批注（手动流程） | 选中助手文字 →（关闭「选中即批注」时）工具条「批注」→ 写批注（可留空）→ 框外左键按设置次数保存（默认两下）；右键/Esc/关闭按钮取消 |
 | 选中即批注（默认开启） | 选中文字直接打开批注框；但左侧全局默认模式为肯定时改为直接生成批注、不打开小窗；不抢选区焦点；框外左键默认两下：第一下只停止录音/识别预览，第二下保存关闭（可设一下）；拖选其他文字默认也算一次框外动作，可设为立即保存并打开下一条；右键/Esc/复制键取消；空白且未交互时点框外关闭 |
 | 批注框语音输入 | 批注框里的麦克风；打开新批注框按设置自动开始录音，**点一下小窗内任意常规位置（文本框/标题/引用/状态/空白，按钮与设置控件除外）或麦克风**即可停止并识别（结果插入文本框，不自动保存）；**录音中框外左键第一下停止识别并留在框内预览，达到设置的次数才保存批注**；语音服务来自 DSH 实验性「语音输入」Bundle |
+| 语音速纠联动（可选） | 页面启用 dsh-voice-edit 时，批注框的语音按钮和粘贴会按其设置与词库执行自动替换、去空格和去标点（粘贴另受其「处理粘贴的文字」开关控制）；未启用时保持原行为；词框和单击选词不进入小窗 |
 | 设置开关 | 批注框头部「设置」：选中即批注、打开即语音、点框外几下保存（两下默认/一下）、拖选其他文字时算一次框外动作（默认）或立即保存并打开下一条；存于 `localStorage['dsh.annotation.settings.v1']`；设置区显示语音服务是否可用 |
 | 编号脚标 + 高亮 | 原文位置亮蓝编号 + 高亮，视口内锚定、碰撞避让，滚出屏幕不丢失 |
 | 跨回合收集 | 任意多条批注跨消息/回合累积，编号从 1 开始 |
@@ -175,6 +178,7 @@ systemctl --user restart dsh-web
 - **本地设置与自动批注**：`autoOpen` / `autoVoice`（默认 true）、`outsideClicks`（默认 2，可 1）、`selectionBehavior`（默认 `count`，可 `switch`）存于 localStorage；`onSelection` 稳定后直接 `enterEditing(true)` 跳过 actions 工具条，自动编辑框初始不聚焦文本域（保留选区，复制/右键可用）。切会话/关闭/卸载时取消录音并释放麦克风
 - **框外点击计数 / 预览 / 连续批注**：`pointerdown` 框外左键先记下基线选区并挂起，`pointerup` 后再比较选区快照，区分普通点击（`click`）与拖选新文字（`selection`）；`performOutsideAction(kind, newSelection)` 负责计数：未达 `outsideClicks` 时只把录音停止并置 `previewAfterTranscribe`，识别完成后 `previewVoiceResult()` 把文字放进文本框但不聚焦、不保存；达到次数（或 `selectionBehavior='switch'` 且是拖选）时置 `saveAfterTranscribe` 并 `saveAnnotation({ skipFocus: true, resumeSelection: true })`。拖选产生的新选区以 `ui.pendingNextSelection`（克隆 Range）暂存，保存后 `resumeSelectionAfterAutoSave()` 恢复并触发 `onSelection()` 打开下一条；右键 `closeToolbar()` 取消；`copy` 仍取消失去交互前的自动批注；空白未交互的新批注点击框外保持立即关闭
 - **批注框语音**：浏览器内 `MediaRecorder` 录音，`OfflineAudioContext` 重采样为 16kHz 单声道 PCM16 WAV；调用 `ctx.get('remote.speech').catalog()` / `transcribe()`（DSH 实验性语音输入 Bundle 挂出的 `remote.speech` 子服务，未声明为硬依赖）；录音/重采样实现参照官方 voice-input 插件（MIT）与社区插件 dsh-quote-annotate-pro；不做自动发送或流式字幕
+- **语音速纠联动**：批注框语音插入前调用 `window.__dshVoiceEdit.processInsertion(...)`（dsh-voice-edit 的跨插件接口）；粘贴在 `paste` 事件中也调用。接口不存在时走原路径；只共享该插件的设置与词库，不搬词框、单击选词或候选面板
 - **录音中点小窗停止**：卡片 click 委托在 `voice.phase === 'recording'` 时触发 `finishVoice()`，排除 `button/input/select/label/a/.dsh-ann-settings`；文本框也算常规位置，点进文本框会停止并识别后把结果插入光标处
 - **IME 安全**：Enter 拦截带 `isComposing`/keyCode 229 守卫；不 DOM 硬改 composer textarea；`setDraft` 仅在提交前一刻拼批注块，不覆盖用户草稿
 - **不依赖发送完成事件链**：气泡装饰走 MutationObserver + 轮询（`watchInputDraft` 在初始化时会话未加载时会失效，仅作暂存入口）
@@ -186,7 +190,7 @@ systemctl --user restart dsh-web
 
 ```sh
 npm install
-npm test        # annotation-title + auto-annotation：标题文本、语言切换、设置开关、两次框外点击预览/保存、拖选分支与取消手势
+npm test        # annotation-title + auto-annotation：标题文本、语言切换、设置开关、两次框外点击预览/保存、拖选分支、取消手势与语音速纠桥接
 npm run check   # 构建 + 语法检查 + 测试
 ```
 
@@ -196,6 +200,7 @@ npm run check   # 构建 + 语法检查 + 测试
 
 | 版本 | 内容 |
 |---|---|
+| v1.4.11-fork.25 | 批注小窗的语音按钮和粘贴接入 dsh-voice-edit 的自动替换与清理（需启用该插件；粘贴看其开关） |
 | v1.4.11-fork.24 | 左栏只改全局默认、不跟随小窗；左侧默认肯定时选字直接生成批注；小窗已选中的问再点完成；切换模式不中断语音 |
 | v1.4.11-fork.23 | 新增补/改两档；肯定标签增加「定」（默认好，问好/定了）；只有肯定点一下即完成，问/补/改只切换且不中断语音；去掉「模式」标签行，滚轮提示移到 README 开头 |
 | v1.4.11-fork.22 | 「对/好」合并为同一个肯定模式，设置里选标签（默认「好」，竖排「问好」）；小窗点任一模式直接完成并丢弃纯语音；左栏仅肯定模式完成；提示词不擅自假定 A/B 选项 |

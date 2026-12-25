@@ -530,6 +530,98 @@ test('语音转写按批注文本框的光标/选区插入，而不是追加到�
   }
 })
 
+test('批注小窗语音按钮通过 voice-edit 桥接处理后再插入', async () => {
+  const fixture = mount({ autoOpen: true, autoVoice: false }, { voice: true })
+  try {
+    const { document, window } = fixture
+    const calls = []
+    window.__dshVoiceEdit = {
+      version: 1,
+      processInsertion(draft, start, end, text, channel) {
+        calls.push({ draft, start, end, text, channel })
+        const processed = text === '语音文字' ? '语音纠正' : text
+        return { draft: draft.slice(0, start) + processed + draft.slice(end), caret: start + processed.length }
+      },
+    }
+    await fixture.selectAndSettle()
+    const card = document.querySelector('.dsh-ann-card')
+    assert.ok(card)
+    const textarea = card.querySelector('.dsh-ann-input')
+    textarea.value = 'ab'
+    textarea.dispatchEvent(new window.Event('input', { bubbles: true }))
+    textarea.focus()
+    textarea.setSelectionRange(1, 1)
+    textarea.dispatchEvent(new window.Event('select', { bubbles: true }))
+    textarea.blur()
+    document.querySelector('.dsh-ann-mic').click()
+    await wait(60)
+    document.querySelector('.dsh-ann-mic').click()
+    await wait(100)
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].channel, 'voice')
+    assert.equal(calls[0].draft, 'ab')
+    assert.equal(calls[0].start, 1)
+    assert.equal(calls[0].end, 1)
+    assert.equal(calls[0].text, '语音文字')
+    assert.equal(document.querySelector('.dsh-ann-input').value, 'a语音纠正b')
+    assert.equal(document.querySelector('.dsh-ann-input').selectionStart, 5)
+  } finally {
+    await fixture.close()
+  }
+})
+
+test('批注小窗粘贴通过 voice-edit 桥接替换选区并触发 input；桥接未处理时保留原生粘贴', async () => {
+  const fixture = mount({ autoOpen: true, autoVoice: false })
+  try {
+    const { document, window } = fixture
+    const calls = []
+    window.__dshVoiceEdit = {
+      version: 1,
+      processInsertion(draft, start, end, text, channel) {
+        calls.push({ draft, start, end, text, channel })
+        if (channel === 'paste' && text === '不处理') return null
+        return { draft: draft.slice(0, start) + '纠正' + draft.slice(end), caret: start + 2 }
+      },
+    }
+    await fixture.selectAndSettle()
+    const textarea = document.querySelector('.dsh-ann-input')
+    assert.ok(textarea)
+    textarea.value = 'ab'
+    textarea.dispatchEvent(new window.Event('input', { bubbles: true }))
+    textarea.focus()
+    textarea.setSelectionRange(1, 1)
+    let inputEvents = 0
+    textarea.addEventListener('input', function () { inputEvents += 1 })
+
+    const paste = new window.Event('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(paste, 'clipboardData', {
+      value: { getData: function (type) { return type === 'text/plain' ? '语音文字' : '' } },
+    })
+    textarea.dispatchEvent(paste)
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].channel, 'paste')
+    assert.equal(calls[0].draft, 'ab')
+    assert.equal(calls[0].start, 1)
+    assert.equal(calls[0].end, 1)
+    assert.equal(calls[0].text, '语音文字')
+    assert.equal(paste.defaultPrevented, true)
+    assert.equal(textarea.value, 'a纠正b')
+    assert.equal(textarea.selectionStart, 3)
+    assert.equal(inputEvents, 1)
+
+    const untouched = new window.Event('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(untouched, 'clipboardData', {
+      value: { getData: function (type) { return type === 'text/plain' ? '不处理' : '' } },
+    })
+    textarea.dispatchEvent(untouched)
+    assert.equal(calls.length, 2)
+    assert.equal(untouched.defaultPrevented, false)
+    assert.equal(textarea.value, 'a纠正b')
+  } finally {
+    await fixture.close()
+  }
+})
+
 test('模式有问/肯定/补/改四档：肯定默认叫好，可改成对或定，滚轮切换不代存', async () => {
   const fixture = mount({ autoOpen: true, autoVoice: false })
   try {
