@@ -255,7 +255,7 @@ window.__ModuleLoader__.load({
         edit: {
           addTitle: '添加批注',
           editTitle: '编辑批注',
-          placeholder: '写下批注…（留空时点模式可直接保存）',
+          placeholder: '写下批注…（点模式可直接完成；纯语音内容会被丢弃）',
           save: '保存批注',
           delete: '删除这条批注',
         },
@@ -268,6 +268,7 @@ window.__ModuleLoader__.load({
           askHint: '提问或要求解释',
           okHint: '按选中的 AI 选项来（同意或采纳）',
           yesHint: '确认 AI 的理解或说法',
+          affirmHint: '确认并继续（采纳选项、同意方案或确认理解）',
           wheelHint: '滚轮切换模式',
         },
         prompt: {
@@ -291,8 +292,10 @@ window.__ModuleLoader__.load({
           selectionBehaviorHint: '拖选新文字可以和普通点击分开处理',
           selectionCount: '算一次框外点击（跟随上面的次数）',
           selectionSwitch: '立即保存当前并打开下一条',
+          affirmMode: '肯定模式',
+          affirmModeHint: '只保留「问」和一个肯定模式；肯定按钮可以叫「好」或「对」——选「好」时竖着看就是「问好」',
           replyOrganization: '回复组织',
-          replyOrganizationHint: '自动：批注多或含「好/对」时整体回答，否则逐条',
+          replyOrganizationHint: '自动：批注多或含肯定模式时整体回答，否则逐条',
           replyAuto: '自动',
           replyPer: '逐条',
           replyOverall: '整体',
@@ -345,7 +348,7 @@ window.__ModuleLoader__.load({
           format: '请用「Annotation 1：…」到「Annotation {n}：…」的格式，逐条回应上面每一条批注，最后再回答我的问题。',
           headOnly: '我批注了以下内容，请逐条回应：',
           formatOnly: '请按「Annotation N：…」的格式，逐条回应以上批注。',
-          modeNote: '模式标记：[ask]=提问；[ok]=我选择或同意你给出的这个选项/方案；[yes]=我确认你的理解。对 [ok]/[yes] 只需简短确认并纳入结论，不要重新反问。',
+          modeNote: '模式标记：[ask]=提问；[{marker}]=肯定（确认、选择或同意，具体以引用的原文和批注为准；这个肯定模式在界面上叫「{label}」）。对 [{marker}] 只需简短确认并纳入结论，不要重新反问；但如果引用和批注都没有明确指出我要选哪个选项或做哪件事，不要擅自假定，先简短问清。',
           formatOverall: '请先直接回答我的问题并给出统一结论，再按原文顺序处理批注；用彩色圆点+编号标出（保留「Annotation 1：」等字样），能合并的合并，避免为每条批注重写不同版本。',
           formatOverallOnly: '请按整体方式回应以上批注：先给统一结论，再按原文顺序用编号逐处标明（保留「Annotation N：」字样），避免每条各写一个版本。',
           marker: '提问：',
@@ -361,7 +364,7 @@ window.__ModuleLoader__.load({
         edit: {
           addTitle: 'Add annotation',
           editTitle: 'Edit annotation',
-          placeholder: 'Write a note… (leave empty and click a mode to save)',
+          placeholder: 'Write a note… (click a mode to finish; voice-only text is discarded)',
           save: 'Save annotation',
           delete: 'Delete this annotation',
         },
@@ -374,6 +377,7 @@ window.__ModuleLoader__.load({
           askHint: 'Ask or request an explanation',
           okHint: 'Choose or approve the AI option/proposal',
           yesHint: 'Confirm the AI understanding/statement',
+          affirmHint: 'Confirm and continue (adopt an option, approve a proposal, or confirm understanding)',
           wheelHint: 'Scroll to switch mode',
         },
         prompt: {
@@ -397,8 +401,10 @@ window.__ModuleLoader__.load({
           selectionBehaviorHint: 'Drag-selecting new text can be handled separately from a normal click',
           selectionCount: 'Count as one outside click (follow the count above)',
           selectionSwitch: 'Save now and open the next annotation',
+          affirmMode: 'Affirmative mode',
+          affirmModeHint: 'Keep Ask plus one affirmative mode, labeled "OK" or "Yes" (Ask + OK stacked reads 问好, "hello")',
           replyOrganization: 'Reply organization',
-          replyOrganizationHint: 'Auto: overall when there are many annotations or any OK/Yes, otherwise one by one',
+          replyOrganizationHint: 'Auto: overall when there are many annotations or any affirmative-mode item, otherwise one by one',
           replyAuto: 'Auto',
           replyPer: 'One by one',
           replyOverall: 'Overall',
@@ -451,7 +457,7 @@ window.__ModuleLoader__.load({
           format: 'Please respond to each annotation in the format "Annotation 1: …" through "Annotation {n}: …", then answer my question.',
           headOnly: 'I annotated the following passages; please respond to each annotation:',
           formatOnly: 'Please respond to each annotation above in the format "Annotation N: …".',
-          modeNote: 'Mode tags: [ask] = question; [ok] = I choose or approve the option/proposal you offered; [yes] = I confirm your understanding. For [ok]/[yes], just briefly confirm and fold it into the conclusion; do not ask again.',
+          modeNote: 'Mode tags: [ask] = question; [{marker}] = affirmative (confirm, choose, or approve; judge by the quoted text and the note, and the UI calls this "{label}"). For [{marker}], briefly confirm and fold it into the conclusion without asking again—but if neither the quote nor the note identifies which option or action I mean, do not assume; ask briefly first.',
           formatOverall: 'First answer my question directly and give one unified conclusion, then process the annotations in source order; mark each position with a colored dot + number (keep the "Annotation 1:" wording), merge when possible, and avoid producing conflicting versions per annotation.',
           formatOverallOnly: 'Please respond to the annotations as one coherent answer: give a unified conclusion first, then mark each handling in source order with a numbered marker (keep the "Annotation N:" wording), avoiding separate conflicting versions for each.',
           marker: 'Ask:',
@@ -467,7 +473,7 @@ window.__ModuleLoader__.load({
         edit: {
           addTitle: 'Добавить аннотацию',
           editTitle: 'Изменить аннотацию',
-          placeholder: 'Примечание… (оставьте пустым и нажмите режим, чтобы сохранить)',
+          placeholder: 'Примечание… (нажмите режим, чтобы завершить; текст только из голоса отбрасывается)',
           save: 'Сохранить аннотацию',
         },
         common: { cancel: 'Отмена' },
@@ -479,6 +485,7 @@ window.__ModuleLoader__.load({
           askHint: 'Задать вопрос или попросить объяснение',
           okHint: 'Выбрать или одобрить вариант/предложение ИИ',
           yesHint: 'Подтвердить понимание или утверждение ИИ',
+          affirmHint: 'Подтвердить и продолжить (принять вариант, одобрить предложение или подтвердить понимание)',
           wheelHint: 'Прокрутите, чтобы переключить режим',
         },
         prompt: {
@@ -502,8 +509,10 @@ window.__ModuleLoader__.load({
           selectionBehaviorHint: 'Выделение нового текста можно обрабатывать отдельно от обычного нажатия',
           selectionCount: 'Считать одним нажатием вне окна (по счётчику выше)',
           selectionSwitch: 'Сразу сохранить и открыть следующую аннотацию',
+          affirmMode: 'Режим подтверждения',
+          affirmModeHint: 'Оставьте «Спросить» и один режим подтверждения: «Хорошо» или «Да»; вместе 问 + 好 читается как 问好 («привет»)',
           replyOrganization: 'Организация ответа',
-          replyOrganizationHint: 'Авто: единый ответ, если аннотаций много или есть OK/Да; иначе по отдельности',
+          replyOrganizationHint: 'Авто: единый ответ, если аннотаций много или есть режим подтверждения; иначе по отдельности',
           replyAuto: 'Авто',
           replyPer: 'По отдельности',
           replyOverall: 'Единый ответ',
@@ -564,7 +573,7 @@ window.__ModuleLoader__.load({
           format: 'Ответьте на каждую аннотацию в формате «Annotation 1: …» — «Annotation {n}: …», затем ответьте на мой вопрос.',
           headOnly: 'Я аннотировал следующие фрагменты — ответьте, пожалуйста, на каждую аннотацию:',
           formatOnly: 'Ответьте на каждую аннотацию выше в формате «Annotation N: …».',
-          modeNote: 'Метки режима: [ask] = вопрос; [ok] = я выбираю или одобряю предложенный вариант/решение; [yes] = я подтверждаю ваше понимание. Для [ok]/[yes] достаточно кратко подтвердить и включить в итог, не переспрашивать.',
+          modeNote: 'Метки режима: [ask] = вопрос; [{marker}] = подтверждение (согласиться, выбрать или одобрить; смотрите на цитату и примечание; в интерфейсе эта метка называется «{label}»). Для [{marker}] достаточно кратко подтвердить и включить в итог, не переспрашивать, но если ни цитата, ни примечание не указывают, какой вариант или действие я имею в виду, не предполагайте — сначала коротко уточните.',
           formatOverall: 'Сначала напрямую ответьте на мой вопрос и дайте единый вывод, затем обработайте аннотации в порядке исходного текста; укажите каждую позицию цветной точкой + номером (сохраняя формат «Annotation 1:»), объединяйте, где возможно, и не создавайте противоречивые версии для каждой аннотации.',
           formatOverallOnly: 'Ответьте на аннотации как на единое целое: сначала единый вывод, затем в порядке исходного текста отметьте обработку каждой позиции номером (сохраняя «Annotation N:»), не создавая отдельные противоречивые версии.',
           marker: 'Вопрос:',
@@ -1244,6 +1253,14 @@ window.__ModuleLoader__.load({
 
     var PENDING_STORAGE_PREFIX = 'dsh.annotation.pending.v1.'
 
+    /** 对内只保留「问」和「肯定」两种语义；对/好只是同一个肯定模式的两种显示叫法。 */
+    function isAffirmModeKey(key) {
+      return key === 'ok' || key === 'yes' || key === 'affirm'
+    }
+    function normalizeModeKey(key) {
+      return key === 'ask' ? 'ask' : (isAffirmModeKey(key) ? 'affirm' : 'ask')
+    }
+
     function pendingStorageKey(sessionId) {
       return PENDING_STORAGE_PREFIX + encodeURIComponent(String(sessionId))
     }
@@ -1271,7 +1288,7 @@ window.__ModuleLoader__.load({
             ctxAfter: typeof q.ctxAfter === 'string' ? q.ctxAfter : '',
             context: (q.context !== null && typeof q.context === 'object'
               && typeof q.context.block === 'string') ? q.context : null,
-            mode: q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask',
+            mode: normalizeModeKey(q.mode),
           }
         })
       } catch (_) {
@@ -1292,7 +1309,7 @@ window.__ModuleLoader__.load({
           ctxBefore: q.ctxBefore || '',
           ctxAfter: q.ctxAfter || '',
           context: q.context || null,
-          mode: q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask',
+          mode: normalizeModeKey(q.mode),
         }
       }))
     }
@@ -1304,6 +1321,7 @@ window.__ModuleLoader__.load({
       autoVoice: true,
       outsideClicks: 2,
       selectionBehavior: 'count',
+      affirmMode: 'ok',
       defaultMode: 'ask',
       replyOrganization: 'auto',
     }
@@ -1313,6 +1331,7 @@ window.__ModuleLoader__.load({
         autoVoice: DEFAULT_SETTINGS.autoVoice,
         outsideClicks: DEFAULT_SETTINGS.outsideClicks,
         selectionBehavior: DEFAULT_SETTINGS.selectionBehavior,
+        affirmMode: DEFAULT_SETTINGS.affirmMode,
         defaultMode: DEFAULT_SETTINGS.defaultMode,
         replyOrganization: DEFAULT_SETTINGS.replyOrganization,
       }
@@ -1327,8 +1346,16 @@ window.__ModuleLoader__.load({
             if (parsed.selectionBehavior === 'count' || parsed.selectionBehavior === 'switch') {
               out.selectionBehavior = parsed.selectionBehavior
             }
-            if (parsed.defaultMode === 'ask' || parsed.defaultMode === 'ok' || parsed.defaultMode === 'yes') {
-              out.defaultMode = parsed.defaultMode
+            if (parsed.affirmMode === 'ok' || parsed.affirmMode === 'yes') {
+              out.affirmMode = parsed.affirmMode
+            } else if (parsed.defaultMode === 'yes') {
+              // 旧版「对」默认迁移成肯定模式标签「对」，避免显示突然变成「好」。
+              out.affirmMode = 'yes'
+            }
+            if (parsed.defaultMode === 'ask') {
+              out.defaultMode = 'ask'
+            } else if (isAffirmModeKey(parsed.defaultMode)) {
+              out.defaultMode = 'affirm'
             }
             if (parsed.replyOrganization === 'auto' || parsed.replyOrganization === 'per' || parsed.replyOrganization === 'overall') {
               out.replyOrganization = parsed.replyOrganization
@@ -1345,7 +1372,8 @@ window.__ModuleLoader__.load({
           autoVoice: settings.autoVoice === true,
           outsideClicks: settings.outsideClicks === 1 ? 1 : 2,
           selectionBehavior: settings.selectionBehavior === 'switch' ? 'switch' : 'count',
-          defaultMode: settings.defaultMode === 'ok' || settings.defaultMode === 'yes' ? settings.defaultMode : 'ask',
+          affirmMode: settings.affirmMode === 'yes' ? 'yes' : 'ok',
+          defaultMode: settings.defaultMode === 'affirm' ? 'affirm' : 'ask',
           replyOrganization: settings.replyOrganization === 'per' || settings.replyOrganization === 'overall'
             ? settings.replyOrganization : 'auto',
         }))
@@ -1605,7 +1633,9 @@ window.__ModuleLoader__.load({
         outsideCount: 0,     // 本次编辑框已经发生的框外左键动作次数（用于“两下关闭”）
         pendingNextSelection: null, // 框外动作中选中的下一段文字（Range，达到次数后用来开下一条）
         taSelection: null,   // 批注文本框上次的光标/选区（点麦克风失焦后仍按它插入）
-        modeDraft: 'ask',    // 当前编辑批注的模式：ask | ok | yes
+        noteTyped: false,    // 本次文本框里有没有用户自己打字/快捷补全的内容
+        noteVoiceOnly: false, // 当前内容全部来自语音识别（点模式完成时可丢弃）
+        modeDraft: 'ask',    // 当前编辑批注的模式：ask | affirm
         refs: null,          // 当前编辑框内的 DOM 引用（文本域/麦克风/状态行）
       }
 
@@ -1794,14 +1824,17 @@ window.__ModuleLoader__.load({
           settings[key] = (value === 1 || value === '1') ? 1 : 2
         } else if (key === 'selectionBehavior') {
           settings[key] = value === 'switch' ? 'switch' : 'count'
+        } else if (key === 'affirmMode') {
+          settings[key] = value === 'yes' ? 'yes' : 'ok'
         } else if (key === 'defaultMode') {
-          settings[key] = value === 'ok' || value === 'yes' ? value : 'ask'
+          settings[key] = normalizeModeKey(value)
         } else if (key === 'replyOrganization') {
           settings[key] = value === 'per' || value === 'overall' ? value : 'auto'
         } else {
           return
         }
         writeSettings(settings)
+        if (key === 'affirmMode' && typeof updateModeRail === 'function') updateModeRail()
         if (key === 'autoVoice' && settings.autoVoice === false && voice.phase !== 'idle') cancelVoice()
       }
 
@@ -1849,11 +1882,18 @@ window.__ModuleLoader__.load({
         return { ta: ta, value: value, start: start, end: end }
       }
 
-      function applyVoiceText(text, focus) {
+      function applyVoiceText(text, focus, fromVoice) {
         var loc = voiceInsertionRange()
         var next = loc.value.slice(0, loc.start) + text + loc.value.slice(loc.end)
         ui.noteDraft = next
         ui.interacted = true
+        if (fromVoice) {
+          // 用户没自己打过字时，整段内容都算语音；点模式完成时可以整段丢弃。
+          if (!ui.noteTyped) ui.noteVoiceOnly = true
+        } else {
+          ui.noteTyped = true
+          ui.noteVoiceOnly = false
+        }
         var caret = loc.start + text.length
         ui.taSelection = { start: caret, end: caret }
         if (loc.ta !== null && loc.ta.isConnected) {
@@ -1870,7 +1910,7 @@ window.__ModuleLoader__.load({
 
       function insertVoiceText(text) {
         if (ui.mode !== 'editing') return
-        applyVoiceText(text, true)
+        applyVoiceText(text, true, true)
         updateVoiceUi()
       }
 
@@ -1878,7 +1918,7 @@ window.__ModuleLoader__.load({
       function saveVoiceResult(text) {
         voice.saveAfterTranscribe = false
         voice.previewAfterTranscribe = false
-        if (text !== '') applyVoiceText(text, false)
+        if (text !== '') applyVoiceText(text, false, true)
         voice.phase = 'idle'
         voice.recording = null
         voice.error = ''
@@ -1892,7 +1932,7 @@ window.__ModuleLoader__.load({
         voice.saveAfterTranscribe = false
         voice.previewAfterTranscribe = false
         if (ui.mode !== 'editing') return
-        if (text !== '') applyVoiceText(text, false)
+        if (text !== '') applyVoiceText(text, false, true)
         voice.phase = 'idle'
         voice.recording = null
         voice.error = ''
@@ -2636,9 +2676,8 @@ window.__ModuleLoader__.load({
           modeLabel.textContent = t('mode.label')
           modeRow.appendChild(modeLabel)
           var modeDefs = [
-            { key: 'ask', label: t('mode.ask'), hint: t('mode.askHint') },
-            { key: 'yes', label: t('mode.yes'), hint: t('mode.yesHint') },
-            { key: 'ok', label: t('mode.ok'), hint: t('mode.okHint') },
+            { key: 'ask', label: modeButtonText('ask'), hint: modeButtonHint('ask') },
+            { key: 'affirm', label: modeButtonText('affirm'), hint: modeButtonHint('affirm') },
           ]
           modeRow.setAttribute('role', 'group')
           modeRow.setAttribute('aria-label', t('mode.label'))
@@ -2655,8 +2694,8 @@ window.__ModuleLoader__.load({
               modeBtn.addEventListener('click', function () {
                 ui.interacted = true
                 applyEditorModeKey(key)
-                // 空白新批注：点模式即视为完成，直接保存（不用再输入/说话）。
-                maybeModeOnlySave()
+                // 小窗里点任一模式都视为完成；去掉语音内容并直接保存。
+                completeEditingByMode()
               })
             })(modeDefs[mi].key)
             modeRow.appendChild(modeBtn)
@@ -2680,6 +2719,8 @@ window.__ModuleLoader__.load({
           ta.addEventListener('input', function () {
             ui.noteDraft = ta.value
             ui.interacted = true
+            ui.noteTyped = true
+            ui.noteVoiceOnly = false
             rememberTaSelection()
           })
           ta.addEventListener('focus', function () {
@@ -2868,6 +2909,10 @@ window.__ModuleLoader__.load({
             panel.appendChild(addSelect('selectionBehavior', t('settings.selectionBehavior'), t('settings.selectionBehaviorHint'), [
               { value: 'count', label: t('settings.selectionCount') },
               { value: 'switch', label: t('settings.selectionSwitch') },
+            ]))
+            panel.appendChild(addSelect('affirmMode', t('settings.affirmMode'), t('settings.affirmModeHint'), [
+              { value: 'ok', label: t('mode.ok') },
+              { value: 'yes', label: t('mode.yes') },
             ]))
             panel.appendChild(addSelect('replyOrganization', t('settings.replyOrganization'), t('settings.replyOrganizationHint'), [
               { value: 'auto', label: t('settings.replyAuto') },
@@ -3218,7 +3263,9 @@ window.__ModuleLoader__.load({
         ui.autoOpened = autoOpened === true
         ui.interacted = false
         ui.settingsOpen = false
-        ui.modeDraft = settings.defaultMode
+        ui.modeDraft = normalizeModeKey(settings.defaultMode)
+        ui.noteTyped = false
+        ui.noteVoiceOnly = false
         ui.outsideCount = 0
         ui.pendingNextSelection = null
         ui.taSelection = null
@@ -3241,7 +3288,9 @@ window.__ModuleLoader__.load({
         ui.autoOpened = false
         ui.interacted = false
         ui.settingsOpen = false
-        ui.modeDraft = q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask'
+        ui.modeDraft = normalizeModeKey(q.mode)
+        ui.noteTyped = ui.noteDraft.trim() !== ''
+        ui.noteVoiceOnly = false
         ui.outsideCount = 0
         ui.pendingNextSelection = null
         ui.taSelection = null
@@ -3263,7 +3312,7 @@ window.__ModuleLoader__.load({
         }
         var hasDecision = false
         for (var i = 0; i < ui.quotes.length; i++) {
-          if (ui.quotes[i].mode === 'ok' || ui.quotes[i].mode === 'yes') { hasDecision = true; break }
+          if (isAffirmModeKey(ui.quotes[i].mode)) { hasDecision = true; break }
         }
         return (hasDecision || ui.quotes.length > 5) ? 'overall' : 'per'
       }
@@ -3271,8 +3320,8 @@ window.__ModuleLoader__.load({
       function buildBlock(hasQuestion) {
         var n = ui.quotes.length
         var parts = ui.quotes.map(function (q, i) {
-          var mode = q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask'
-          var s = (i + 1) + '. [' + mode + '] ' + quoteWithSource(q).replace(/\n/g, '\n   ')
+          var marker = isAffirmModeKey(q.mode) ? settings.affirmMode : 'ask'
+          var s = (i + 1) + '. [' + marker + '] ' + quoteWithSource(q).replace(/\n/g, '\n   ')
           if (q.note !== undefined && q.note.trim() !== '') {
             s += '\n   ' + t('block.notePrefix') + q.note.replace(/\n/g, '\n    ')
           }
@@ -3284,7 +3333,10 @@ window.__ModuleLoader__.load({
           : (organization === 'overall' ? 'block.formatOverallOnly' : 'block.formatOnly')
         return t(hasQuestion ? 'block.head' : 'block.headOnly', { n: n }) + '\n\n'
           + parts.join('\n\n')
-          + '\n\n' + t('block.modeNote')
+          + '\n\n' + t('block.modeNote', {
+            marker: settings.affirmMode,
+            label: modeButtonText('affirm'),
+          })
           + '\n\n' + t(formatKey, { n: n })
           + (hasQuestion ? '\n\n' + t('block.marker') : '')
       }
@@ -3391,7 +3443,7 @@ window.__ModuleLoader__.load({
           for (var ei = 0; ei < ui.quotes.length; ei++) {
             if (ui.quotes[ei].id === ui.editingId) {
               ui.quotes[ei].note = note
-              ui.quotes[ei].mode = ui.modeDraft === 'ok' || ui.modeDraft === 'yes' ? ui.modeDraft : 'ask'
+              ui.quotes[ei].mode = normalizeModeKey(ui.modeDraft)
               ui.editingId = null
               ui.pendingAnchor = null
               ui.noteDraft = ''
@@ -3414,7 +3466,7 @@ window.__ModuleLoader__.load({
             id: 'q-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
             text: text,
             note: note,
-            mode: ui.modeDraft === 'ok' || ui.modeDraft === 'yes' ? ui.modeDraft : 'ask',
+            mode: normalizeModeKey(ui.modeDraft),
             range: a.range,
             ...(a.sourceUrl ? { sourceUrl: a.sourceUrl, sourcePath: a.sourcePath } : {}),
             seqKey: a.seqKey,
@@ -3681,7 +3733,7 @@ window.__ModuleLoader__.load({
 
       // 按显示顺序单向移动；到顶/到底停住，不首尾循环。
       function stepModeKey(current, dir) {
-        var order = ['ask', 'yes', 'ok']
+        var order = ['ask', 'affirm']
         var idx = order.indexOf(current)
         if (idx < 0) idx = 0
         var next = idx + (dir > 0 ? 1 : -1)
@@ -3689,12 +3741,24 @@ window.__ModuleLoader__.load({
         return order[next]
       }
 
+      /** 模式按钮的文字：肯定按钮按设置显示为「好」或「对」，内部始终是 affirm。 */
+      function modeButtonText(key) {
+        return t('mode.' + (key === 'ask' ? 'ask' : settings.affirmMode))
+      }
+      function modeButtonHint(key) {
+        return key === 'ask' ? t('mode.askHint') : t('mode.affirmHint')
+      }
+      /** 当前“有效模式”：编辑中是当前批注，否则是全局默认；旧值统一归一。 */
+      function currentModeKey() {
+        return normalizeModeKey(ui.mode === 'editing' ? ui.modeDraft : settings.defaultMode)
+      }
+
       // 快速补全只保留这三个单字；点击依次插入，供用户自行组合（如 何用、何知）。
       var QUICK_COMPLETIONS = ['何', '用', '知']
 
       function insertNoteText(text) {
         if (ui.mode !== 'editing' || typeof text !== 'string' || text === '') return
-        applyVoiceText(text, true)
+        applyVoiceText(text, true, false)
       }
 
       function paintEditorModeButtons(key) {
@@ -3711,12 +3775,13 @@ window.__ModuleLoader__.load({
         if (typeof updateModeRail === 'function') updateModeRail()
       }
 
-      /** 空白新批注且用户还没有碰过文本框：点模式就当作完成，直接保存。 */
-      function maybeModeOnlySave() {
-        if (ui.mode !== 'editing' || ui.editingId !== null) return false
-        if ((ui.noteDraft || '').trim() !== '') return false
-        // 聚焦过文本框、或语音结果已进入文本框时，用户显然准备继续写/说，不代存。
-        if (ui.taSelection !== null) return false
+      /** 点模式直接完成：取消语音并保存；纯语音草稿直接丢弃，手写内容保留。 */
+      function completeEditingByMode() {
+        if (ui.mode !== 'editing') return false
+        if (ui.noteVoiceOnly) {
+          ui.noteDraft = ''
+          ui.noteVoiceOnly = false
+        }
         saveAnnotation()
         return true
       }
@@ -3743,7 +3808,8 @@ window.__ModuleLoader__.load({
         var opts = options && typeof options === 'object' ? options : {}
         updateSetting('defaultMode', key)
         if (ui.mode === 'editing') applyEditorModeKey(key)
-        if (opts.quickSave !== false) maybeModeOnlySave()
+        // 左侧栏只有选择「肯定」时才完成当前批注；选「问」只切模式。
+        if (opts.complete !== false && key === 'affirm' && ui.mode === 'editing') completeEditingByMode()
         updateModeRail()
       }
 
@@ -3756,7 +3822,7 @@ window.__ModuleLoader__.load({
       modeRailLabel.style.cssText = 'text-align:center;font-size:var(--dsh-content-font-size,14px);line-height:1.2;color:var(--dsw-alias-label-tertiary);padding:2px 0 1px;'
       modeRail.appendChild(modeRailLabel)
       var modeRailButtons = {}
-      var modeRailKeys = ['ask', 'yes', 'ok']
+      var modeRailKeys = ['ask', 'affirm']
       function paintModeRailButton(btn, active) {
         btn.setAttribute('aria-pressed', active ? 'true' : 'false')
       }
@@ -3773,10 +3839,10 @@ window.__ModuleLoader__.load({
         })(modeRailKeys[mri])
       }
       attachModeWheel(modeRail, function (dir) {
-        var current = ui.mode === 'editing' ? ui.modeDraft : settings.defaultMode
+        var current = currentModeKey()
         var nextMode = stepModeKey(current, dir)
         if (nextMode === current) return
-        applyGlobalModeKey(nextMode, { quickSave: false })
+        applyGlobalModeKey(nextMode, { complete: false })
       })
       document.body.appendChild(modeRail)
 
@@ -3789,10 +3855,10 @@ window.__ModuleLoader__.load({
           var key = modeRailKeys[i]
           var btn = modeRailButtons[key]
           if (btn === undefined) continue
-          btn.textContent = t('mode.' + key)
-          btn.title = t('mode.' + key + 'Hint')
-          btn.setAttribute('aria-label', t('mode.' + key + 'Hint'))
-          paintModeRailButton(btn, (ui.mode === 'editing' ? ui.modeDraft : settings.defaultMode) === key)
+          btn.textContent = modeButtonText(key)
+          btn.title = modeButtonHint(key)
+          btn.setAttribute('aria-label', modeButtonHint(key))
+          paintModeRailButton(btn, currentModeKey() === key)
         }
         var content = bodyContentRect()
         if (content === null) {
@@ -3836,11 +3902,11 @@ window.__ModuleLoader__.load({
           var num = document.createElement('span')
           num.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-right:6px;border-radius:9px;background:var(--dsw-alias-text-accent,#4c9aff);color:#fff;font-size:var(--dsh-content-font-size,14px);font-weight:700;'
           num.textContent = String(i + 1)
-          var modeKey = q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask'
+          var modeKey = isAffirmModeKey(q.mode) ? 'affirm' : 'ask'
           var modeTag = document.createElement('span')
           modeTag.style.cssText = 'display:inline-block;margin-right:6px;padding:0 6px;border:1px solid var(--dsw-alias-border-inverted);border-radius:6px;font-size:var(--dsh-content-font-size,14px);line-height:1.4;color:var(--dsw-alias-label-secondary);'
-          modeTag.textContent = t('mode.' + modeKey)
-          modeTag.title = t('mode.' + modeKey + 'Hint')
+          modeTag.textContent = modeButtonText(modeKey)
+          modeTag.title = modeButtonHint(modeKey)
           var body = document.createElement('span')
           body.style.cssText = 'font-size:var(--dsh-content-font-size,14px);line-height:1.5;color:var(--dsw-alias-label-tertiary);'
           body.textContent = truncate(quoteWithSource(q), 100)
@@ -3938,7 +4004,7 @@ window.__ModuleLoader__.load({
                   textOffset: Number.isFinite(q.textOffset) ? q.textOffset : -1,
                   ctxBefore: q.ctxBefore || '', ctxAfter: q.ctxAfter || '',
                   context: q.context || null,
-                  mode: q.mode === 'ok' || q.mode === 'yes' ? q.mode : 'ask',
+                  mode: normalizeModeKey(q.mode),
                   ...(q.sourceUrl ? { sourceUrl: q.sourceUrl, sourcePath: q.sourcePath } : {}),
                 }
               })
@@ -4069,9 +4135,9 @@ window.__ModuleLoader__.load({
             var nm = /\n\s*(?:批注：|Note:|Примечание:)\s*([\s\S]*)$/.exec(item)
             if (nm !== null) { note = nm[1].trim(); item = item.slice(0, nm.index) }
             var mode = 'ask'
-            var mt = /^\[(ask|ok|yes)\]\s*/i.exec(item)
+            var mt = /^\[(ask|ok|yes|affirm)\]\s*/i.exec(item)
             if (mt !== null) {
-              mode = mt[1].toLowerCase()
+              mode = normalizeModeKey(mt[1].toLowerCase())
               item = item.slice(mt[0].length)
             }
             out.push({ text: item.replace(/\n   /g, '\n').trim(), note: note, mode: mode })
