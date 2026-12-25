@@ -255,7 +255,7 @@ window.__ModuleLoader__.load({
         edit: {
           addTitle: '添加批注',
           editTitle: '编辑批注',
-          placeholder: '写下批注…（点模式可直接完成；纯语音内容会被丢弃）',
+          placeholder: '写下批注…（补/改需写内容；点肯定可直接完成）',
           save: '保存批注',
           delete: '删除这条批注',
         },
@@ -265,11 +265,13 @@ window.__ModuleLoader__.load({
           ask: '问',
           ok: '好',
           yes: '对',
+          ding: '定',
+          supplement: '补',
+          change: '改',
           askHint: '提问或要求解释',
-          okHint: '按选中的 AI 选项来（同意或采纳）',
-          yesHint: '确认 AI 的理解或说法',
           affirmHint: '确认并继续（采纳选项、同意方案或确认理解）',
-          wheelHint: '滚轮切换模式',
+          supplementHint: '补充说明（需要填写内容）',
+          changeHint: '修改或重写（需要填写内容）',
         },
         prompt: {
           quick: '快速补全',
@@ -293,7 +295,7 @@ window.__ModuleLoader__.load({
           selectionCount: '算一次框外点击（跟随上面的次数）',
           selectionSwitch: '立即保存当前并打开下一条',
           affirmMode: '肯定模式',
-          affirmModeHint: '只保留「问」和一个肯定模式；肯定按钮可以叫「好」或「对」——选「好」时竖着看就是「问好」',
+          affirmModeHint: '只保留「问」和一个肯定模式；肯定按钮可以叫「好」「对」或「定」——选「好」竖着看是「问好」；选「定」，这就是定了',
           replyOrganization: '回复组织',
           replyOrganizationHint: '自动：批注多或含肯定模式时整体回答，否则逐条',
           replyAuto: '自动',
@@ -348,7 +350,7 @@ window.__ModuleLoader__.load({
           format: '请用「Annotation 1：…」到「Annotation {n}：…」的格式，逐条回应上面每一条批注，最后再回答我的问题。',
           headOnly: '我批注了以下内容，请逐条回应：',
           formatOnly: '请按「Annotation N：…」的格式，逐条回应以上批注。',
-          modeNote: '模式标记：[ask]=提问；[{marker}]=肯定（确认、选择或同意，具体以引用的原文和批注为准；这个肯定模式在界面上叫「{label}」）。对 [{marker}] 只需简短确认并纳入结论，不要重新反问；但如果引用和批注都没有明确指出我要选哪个选项或做哪件事，不要擅自假定，先简短问清。',
+          modeNote: '模式标记：[ask]=提问；[{marker}]=肯定（确认、选择或同意，具体以引用的原文和批注为准；这个肯定模式在界面上叫「{label}」）；[supplement]=补充说明（把补充信息纳入后续处理，不当作新提问）；[change]=修改（按批注要求修改或重写引用原文）。对 [{marker}] 只需简短确认并纳入结论，不要重新反问；但如果引用和批注都没有明确指出我要选哪个选项或做哪件事，不要擅自假定，先简短问清。',
           formatOverall: '请先直接回答我的问题并给出统一结论，再按原文顺序处理批注；用彩色圆点+编号标出（保留「Annotation 1：」等字样），能合并的合并，避免为每条批注重写不同版本。',
           formatOverallOnly: '请按整体方式回应以上批注：先给统一结论，再按原文顺序用编号逐处标明（保留「Annotation N：」字样），避免每条各写一个版本。',
           marker: '提问：',
@@ -364,7 +366,7 @@ window.__ModuleLoader__.load({
         edit: {
           addTitle: 'Add annotation',
           editTitle: 'Edit annotation',
-          placeholder: 'Write a note… (click a mode to finish; voice-only text is discarded)',
+          placeholder: 'Write a note… (Supplement/Change need text; click the affirmative mode to finish)',
           save: 'Save annotation',
           delete: 'Delete this annotation',
         },
@@ -374,11 +376,13 @@ window.__ModuleLoader__.load({
           ask: 'Ask',
           ok: 'OK',
           yes: 'Yes',
+          ding: 'Decided',
+          supplement: 'Supplement',
+          change: 'Change',
           askHint: 'Ask or request an explanation',
-          okHint: 'Choose or approve the AI option/proposal',
-          yesHint: 'Confirm the AI understanding/statement',
           affirmHint: 'Confirm and continue (adopt an option, approve a proposal, or confirm understanding)',
-          wheelHint: 'Scroll to switch mode',
+          supplementHint: 'Add a supplementary note (write the content)',
+          changeHint: 'Revise or rewrite (write the content)',
         },
         prompt: {
           quick: 'Quick insert',
@@ -402,7 +406,7 @@ window.__ModuleLoader__.load({
           selectionCount: 'Count as one outside click (follow the count above)',
           selectionSwitch: 'Save now and open the next annotation',
           affirmMode: 'Affirmative mode',
-          affirmModeHint: 'Keep Ask plus one affirmative mode, labeled "OK" or "Yes" (Ask + OK stacked reads 问好, "hello")',
+          affirmModeHint: 'Keep Ask plus one affirmative mode, labeled "OK", "Yes", or "Decided" (stacked 问 + 好 reads 问好, "hello"; 问 + 定 reads 定了, "decided")',
           replyOrganization: 'Reply organization',
           replyOrganizationHint: 'Auto: overall when there are many annotations or any affirmative-mode item, otherwise one by one',
           replyAuto: 'Auto',
@@ -457,7 +461,7 @@ window.__ModuleLoader__.load({
           format: 'Please respond to each annotation in the format "Annotation 1: …" through "Annotation {n}: …", then answer my question.',
           headOnly: 'I annotated the following passages; please respond to each annotation:',
           formatOnly: 'Please respond to each annotation above in the format "Annotation N: …".',
-          modeNote: 'Mode tags: [ask] = question; [{marker}] = affirmative (confirm, choose, or approve; judge by the quoted text and the note, and the UI calls this "{label}"). For [{marker}], briefly confirm and fold it into the conclusion without asking again—but if neither the quote nor the note identifies which option or action I mean, do not assume; ask briefly first.',
+          modeNote: 'Mode tags: [ask] = question; [{marker}] = affirmative (confirm, choose, or approve; judge by the quoted text and the note, and the UI calls this "{label}"); [supplement] = supplementary note (fold the added information into the follow-up; do not treat it as a new question); [change] = revision (modify or rewrite the quoted text as the note requires). For [{marker}], briefly confirm and fold it into the conclusion without asking again—but if neither the quote nor the note identifies which option or action I mean, do not assume; ask briefly first.',
           formatOverall: 'First answer my question directly and give one unified conclusion, then process the annotations in source order; mark each position with a colored dot + number (keep the "Annotation 1:" wording), merge when possible, and avoid producing conflicting versions per annotation.',
           formatOverallOnly: 'Please respond to the annotations as one coherent answer: give a unified conclusion first, then mark each handling in source order with a numbered marker (keep the "Annotation N:" wording), avoiding separate conflicting versions for each.',
           marker: 'Ask:',
@@ -473,7 +477,7 @@ window.__ModuleLoader__.load({
         edit: {
           addTitle: 'Добавить аннотацию',
           editTitle: 'Изменить аннотацию',
-          placeholder: 'Примечание… (нажмите режим, чтобы завершить; текст только из голоса отбрасывается)',
+          placeholder: 'Примечание… («Дополнить»/«Изменить» требуют текста; нажмите режим подтверждения, чтобы завершить)',
           save: 'Сохранить аннотацию',
         },
         common: { cancel: 'Отмена' },
@@ -482,11 +486,13 @@ window.__ModuleLoader__.load({
           ask: 'Спросить',
           ok: 'Хорошо',
           yes: 'Да',
+          ding: 'Решено',
+          supplement: 'Дополнить',
+          change: 'Изменить',
           askHint: 'Задать вопрос или попросить объяснение',
-          okHint: 'Выбрать или одобрить вариант/предложение ИИ',
-          yesHint: 'Подтвердить понимание или утверждение ИИ',
           affirmHint: 'Подтвердить и продолжить (принять вариант, одобрить предложение или подтвердить понимание)',
-          wheelHint: 'Прокрутите, чтобы переключить режим',
+          supplementHint: 'Дополнительное пояснение (нужно написать текст)',
+          changeHint: 'Исправить или переписать (нужно написать текст)',
         },
         prompt: {
           quick: 'Быстрая вставка',
@@ -510,7 +516,7 @@ window.__ModuleLoader__.load({
           selectionCount: 'Считать одним нажатием вне окна (по счётчику выше)',
           selectionSwitch: 'Сразу сохранить и открыть следующую аннотацию',
           affirmMode: 'Режим подтверждения',
-          affirmModeHint: 'Оставьте «Спросить» и один режим подтверждения: «Хорошо» или «Да»; вместе 问 + 好 читается как 问好 («привет»)',
+          affirmModeHint: 'Оставьте «Спросить» и один режим подтверждения: «Хорошо», «Да» или «Решено»; вместе 问 + 好 читается как 问好 («привет»), а 问 + 定 — как 定了 («решено»)',
           replyOrganization: 'Организация ответа',
           replyOrganizationHint: 'Авто: единый ответ, если аннотаций много или есть режим подтверждения; иначе по отдельности',
           replyAuto: 'Авто',
@@ -573,7 +579,7 @@ window.__ModuleLoader__.load({
           format: 'Ответьте на каждую аннотацию в формате «Annotation 1: …» — «Annotation {n}: …», затем ответьте на мой вопрос.',
           headOnly: 'Я аннотировал следующие фрагменты — ответьте, пожалуйста, на каждую аннотацию:',
           formatOnly: 'Ответьте на каждую аннотацию выше в формате «Annotation N: …».',
-          modeNote: 'Метки режима: [ask] = вопрос; [{marker}] = подтверждение (согласиться, выбрать или одобрить; смотрите на цитату и примечание; в интерфейсе эта метка называется «{label}»). Для [{marker}] достаточно кратко подтвердить и включить в итог, не переспрашивать, но если ни цитата, ни примечание не указывают, какой вариант или действие я имею в виду, не предполагайте — сначала коротко уточните.',
+          modeNote: 'Метки режима: [ask] = вопрос; [{marker}] = подтверждение (согласиться, выбрать или одобрить; смотрите на цитату и примечание; в интерфейсе эта метка называется «{label}»); [supplement] = дополнение (включите добавленную информацию в дальнейшую обработку, не считайте это новым вопросом); [change] = изменение (исправьте или перепишите цитируемый текст, как требует примечание). Для [{marker}] достаточно кратко подтвердить и включить в итог, не переспрашивать, но если ни цитата, ни примечание не указывают, какой вариант или действие я имею в виду, не предполагайте — сначала коротко уточните.',
           formatOverall: 'Сначала напрямую ответьте на мой вопрос и дайте единый вывод, затем обработайте аннотации в порядке исходного текста; укажите каждую позицию цветной точкой + номером (сохраняя формат «Annotation 1:»), объединяйте, где возможно, и не создавайте противоречивые версии для каждой аннотации.',
           formatOverallOnly: 'Ответьте на аннотации как на единое целое: сначала единый вывод, затем в порядке исходного текста отметьте обработку каждой позиции номером (сохраняя «Annotation N:»), не создавая отдельные противоречивые версии.',
           marker: 'Вопрос:',
@@ -1253,12 +1259,17 @@ window.__ModuleLoader__.load({
 
     var PENDING_STORAGE_PREFIX = 'dsh.annotation.pending.v1.'
 
-    /** 对内只保留「问」和「肯定」两种语义；对/好只是同一个肯定模式的两种显示叫法。 */
+    /** 模式语义：问 / 肯定 / 补 / 改；对、好、定只是同一个肯定模式的显示叫法。 */
     function isAffirmModeKey(key) {
       return key === 'ok' || key === 'yes' || key === 'affirm'
     }
     function normalizeModeKey(key) {
+      if (key === 'supplement' || key === 'change') return key
       return key === 'ask' ? 'ask' : (isAffirmModeKey(key) ? 'affirm' : 'ask')
+    }
+    /** 肯定模式在批注块里的标记：对 → yes；好/定 → ok。 */
+    function affirmMarkerKey(affirmMode) {
+      return affirmMode === 'yes' ? 'yes' : 'ok'
     }
 
     function pendingStorageKey(sessionId) {
@@ -1346,14 +1357,14 @@ window.__ModuleLoader__.load({
             if (parsed.selectionBehavior === 'count' || parsed.selectionBehavior === 'switch') {
               out.selectionBehavior = parsed.selectionBehavior
             }
-            if (parsed.affirmMode === 'ok' || parsed.affirmMode === 'yes') {
+            if (parsed.affirmMode === 'ok' || parsed.affirmMode === 'yes' || parsed.affirmMode === 'ding') {
               out.affirmMode = parsed.affirmMode
             } else if (parsed.defaultMode === 'yes') {
               // 旧版「对」默认迁移成肯定模式标签「对」，避免显示突然变成「好」。
               out.affirmMode = 'yes'
             }
-            if (parsed.defaultMode === 'ask') {
-              out.defaultMode = 'ask'
+            if (parsed.defaultMode === 'ask' || parsed.defaultMode === 'supplement' || parsed.defaultMode === 'change') {
+              out.defaultMode = parsed.defaultMode
             } else if (isAffirmModeKey(parsed.defaultMode)) {
               out.defaultMode = 'affirm'
             }
@@ -1372,8 +1383,8 @@ window.__ModuleLoader__.load({
           autoVoice: settings.autoVoice === true,
           outsideClicks: settings.outsideClicks === 1 ? 1 : 2,
           selectionBehavior: settings.selectionBehavior === 'switch' ? 'switch' : 'count',
-          affirmMode: settings.affirmMode === 'yes' ? 'yes' : 'ok',
-          defaultMode: settings.defaultMode === 'affirm' ? 'affirm' : 'ask',
+          affirmMode: settings.affirmMode === 'yes' || settings.affirmMode === 'ding' ? settings.affirmMode : 'ok',
+          defaultMode: normalizeModeKey(settings.defaultMode),
           replyOrganization: settings.replyOrganization === 'per' || settings.replyOrganization === 'overall'
             ? settings.replyOrganization : 'auto',
         }))
@@ -1825,7 +1836,7 @@ window.__ModuleLoader__.load({
         } else if (key === 'selectionBehavior') {
           settings[key] = value === 'switch' ? 'switch' : 'count'
         } else if (key === 'affirmMode') {
-          settings[key] = value === 'yes' ? 'yes' : 'ok'
+          settings[key] = value === 'yes' || value === 'ding' ? value : 'ok'
         } else if (key === 'defaultMode') {
           settings[key] = normalizeModeKey(value)
         } else if (key === 'replyOrganization') {
@@ -2670,14 +2681,11 @@ window.__ModuleLoader__.load({
           var modeRow = document.createElement('div')
           modeRow.className = 'dsh-ann-mode-row'
           modeRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;font-size:var(--dsh-content-font-size,14px);'
-          modeRow.title = t('mode.wheelHint')
-          var modeLabel = document.createElement('span')
-          modeLabel.style.cssText = 'color:var(--dsw-alias-label-tertiary);font-size:var(--dsh-content-font-size,14px);line-height:1.4;'
-          modeLabel.textContent = t('mode.label')
-          modeRow.appendChild(modeLabel)
           var modeDefs = [
             { key: 'ask', label: modeButtonText('ask'), hint: modeButtonHint('ask') },
             { key: 'affirm', label: modeButtonText('affirm'), hint: modeButtonHint('affirm') },
+            { key: 'supplement', label: modeButtonText('supplement'), hint: modeButtonHint('supplement') },
+            { key: 'change', label: modeButtonText('change'), hint: modeButtonHint('change') },
           ]
           modeRow.setAttribute('role', 'group')
           modeRow.setAttribute('aria-label', t('mode.label'))
@@ -2694,8 +2702,8 @@ window.__ModuleLoader__.load({
               modeBtn.addEventListener('click', function () {
                 ui.interacted = true
                 applyEditorModeKey(key)
-                // 小窗里点任一模式都视为完成；去掉语音内容并直接保存。
-                completeEditingByMode()
+                // 只有肯定模式点一下就完成；问/补/改只切换，语音继续。
+                if (key === 'affirm') completeEditingByMode()
               })
             })(modeDefs[mi].key)
             modeRow.appendChild(modeBtn)
@@ -2913,6 +2921,7 @@ window.__ModuleLoader__.load({
             panel.appendChild(addSelect('affirmMode', t('settings.affirmMode'), t('settings.affirmModeHint'), [
               { value: 'ok', label: t('mode.ok') },
               { value: 'yes', label: t('mode.yes') },
+              { value: 'ding', label: t('mode.ding') },
             ]))
             panel.appendChild(addSelect('replyOrganization', t('settings.replyOrganization'), t('settings.replyOrganizationHint'), [
               { value: 'auto', label: t('settings.replyAuto') },
@@ -3320,7 +3329,7 @@ window.__ModuleLoader__.load({
       function buildBlock(hasQuestion) {
         var n = ui.quotes.length
         var parts = ui.quotes.map(function (q, i) {
-          var marker = isAffirmModeKey(q.mode) ? settings.affirmMode : 'ask'
+          var marker = isAffirmModeKey(q.mode) ? affirmMarkerKey(settings.affirmMode) : normalizeModeKey(q.mode)
           var s = (i + 1) + '. [' + marker + '] ' + quoteWithSource(q).replace(/\n/g, '\n   ')
           if (q.note !== undefined && q.note.trim() !== '') {
             s += '\n   ' + t('block.notePrefix') + q.note.replace(/\n/g, '\n    ')
@@ -3334,7 +3343,7 @@ window.__ModuleLoader__.load({
         return t(hasQuestion ? 'block.head' : 'block.headOnly', { n: n }) + '\n\n'
           + parts.join('\n\n')
           + '\n\n' + t('block.modeNote', {
-            marker: settings.affirmMode,
+            marker: affirmMarkerKey(settings.affirmMode),
             label: modeButtonText('affirm'),
           })
           + '\n\n' + t(formatKey, { n: n })
@@ -3733,7 +3742,7 @@ window.__ModuleLoader__.load({
 
       // 按显示顺序单向移动；到顶/到底停住，不首尾循环。
       function stepModeKey(current, dir) {
-        var order = ['ask', 'affirm']
+        var order = ['ask', 'affirm', 'supplement', 'change']
         var idx = order.indexOf(current)
         if (idx < 0) idx = 0
         var next = idx + (dir > 0 ? 1 : -1)
@@ -3741,12 +3750,15 @@ window.__ModuleLoader__.load({
         return order[next]
       }
 
-      /** 模式按钮的文字：肯定按钮按设置显示为「好」或「对」，内部始终是 affirm。 */
+      /** 模式按钮的文字：肯定按钮按设置显示为「好」「对」或「定」，内部始终是 affirm。 */
       function modeButtonText(key) {
-        return t('mode.' + (key === 'ask' ? 'ask' : settings.affirmMode))
+        if (key === 'affirm') return t('mode.' + settings.affirmMode)
+        return t('mode.' + key)
       }
       function modeButtonHint(key) {
-        return key === 'ask' ? t('mode.askHint') : t('mode.affirmHint')
+        if (key === 'ask') return t('mode.askHint')
+        if (key === 'affirm') return t('mode.affirmHint')
+        return t('mode.' + key + 'Hint')
       }
       /** 当前“有效模式”：编辑中是当前批注，否则是全局默认；旧值统一归一。 */
       function currentModeKey() {
@@ -3818,11 +3830,8 @@ window.__ModuleLoader__.load({
       modeRail.setAttribute('data-annotation-mode-rail', '')
       modeRail.setAttribute('role', 'group')
       modeRail.style.cssText = 'position:fixed;z-index:50;display:none;flex-direction:column;align-items:stretch;gap:3px;padding:4px;border-radius:12px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:var(--dsh-content-font-size,14px);opacity:.82;'
-      var modeRailLabel = document.createElement('div')
-      modeRailLabel.style.cssText = 'text-align:center;font-size:var(--dsh-content-font-size,14px);line-height:1.2;color:var(--dsw-alias-label-tertiary);padding:2px 0 1px;'
-      modeRail.appendChild(modeRailLabel)
       var modeRailButtons = {}
-      var modeRailKeys = ['ask', 'affirm']
+      var modeRailKeys = ['ask', 'affirm', 'supplement', 'change']
       function paintModeRailButton(btn, active) {
         btn.setAttribute('aria-pressed', active ? 'true' : 'false')
       }
@@ -3848,8 +3857,6 @@ window.__ModuleLoader__.load({
 
       function updateModeRail() {
         if (!modeRail) return
-        modeRail.title = t('mode.wheelHint')
-        modeRailLabel.textContent = t('mode.label')
         modeRail.setAttribute('aria-label', t('mode.label'))
         for (var i = 0; i < modeRailKeys.length; i++) {
           var key = modeRailKeys[i]
@@ -3902,7 +3909,7 @@ window.__ModuleLoader__.load({
           var num = document.createElement('span')
           num.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-right:6px;border-radius:9px;background:var(--dsw-alias-text-accent,#4c9aff);color:#fff;font-size:var(--dsh-content-font-size,14px);font-weight:700;'
           num.textContent = String(i + 1)
-          var modeKey = isAffirmModeKey(q.mode) ? 'affirm' : 'ask'
+          var modeKey = normalizeModeKey(q.mode)
           var modeTag = document.createElement('span')
           modeTag.style.cssText = 'display:inline-block;margin-right:6px;padding:0 6px;border:1px solid var(--dsw-alias-border-inverted);border-radius:6px;font-size:var(--dsh-content-font-size,14px);line-height:1.4;color:var(--dsw-alias-label-secondary);'
           modeTag.textContent = modeButtonText(modeKey)
@@ -4135,7 +4142,7 @@ window.__ModuleLoader__.load({
             var nm = /\n\s*(?:批注：|Note:|Примечание:)\s*([\s\S]*)$/.exec(item)
             if (nm !== null) { note = nm[1].trim(); item = item.slice(0, nm.index) }
             var mode = 'ask'
-            var mt = /^\[(ask|ok|yes|affirm)\]\s*/i.exec(item)
+            var mt = /^\[(ask|ok|yes|affirm|supplement|change)\]\s*/i.exec(item)
             if (mt !== null) {
               mode = normalizeModeKey(mt[1].toLowerCase())
               item = item.slice(mt[0].length)
