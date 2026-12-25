@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Annotation",
+    "description": "Select text in an assistant reply to annotate it (the note can be empty). Press Enter to send the annotations together with your question, and the model answers each annotation by number. The fork adds annotate-on-select, voice input in the annotation box, ask/ok/yes modes, inline expansion of annotated source text, jump to source, and quick completion, with setting switches to adjust them."
+  }
+}
