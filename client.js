@@ -64,6 +64,10 @@ window.__ModuleLoader__.load({
     var module = { exports: {} }
     var exports = module.exports
 
+    // 输入框底部工具行的右侧控件组用 React 渲染；拿不到 React 时保持旧的悬浮位置。
+    var React = null
+    try { React = require('react') || null } catch (_) { React = null }
+
     // ============================== 样式 ==============================
     var STYLE_ID = 'annotation-for-dsh-style'
     if (document.getElementById(STYLE_ID) === null) {
@@ -188,6 +192,30 @@ window.__ModuleLoader__.load({
         'body:has([role="dialog"][aria-modal="true"]) [data-annotation-overlay],',
         'body:has([role="dialog"][aria-modal="true"]) [data-annotation-num-layer] { display: none; }',
         '.dsh-ann-tip { animation: dsh-ann-pop .12s var(--ds-ease-in-out, ease); }',
+        // 批注计数胶囊移入输入框底部工具行后的样式，以及官方「回到底部」按钮的隐藏规则。
+        '.dsh-ann-chip-docked { display: none; position: relative; align-items: center;',
+        '  justify-content: center; width: 28px; height: 28px; padding: 0;',
+        '  border: 0; border-radius: var(--dsw-radius-md, 8px);',
+        '  background: transparent; font-family: var(--dsw-font-family, system-ui);',
+        '  line-height: 18px; color: var(--dsw-alias-label-secondary);',
+        '  white-space: nowrap; cursor: default; }',
+        '.dsh-ann-chip-docked:hover { background: var(--dsw-alias-interactive-bg-hover);',
+        '  color: var(--dsw-alias-label-primary); }',
+        '.dsh-ann-chip-docked svg { display: block; width: 16px; height: 16px; }',
+        '.dsh-ann-chip-badge { position: absolute; top: -3px; right: -5px; min-width: 14px;',
+        '  height: 14px; padding: 0 4px; box-sizing: border-box; border-radius: 7px;',
+        '  background: var(--dsw-alias-text-accent, #4c9aff); color: #fff;',
+        '  font-size: 10px; font-weight: 700; line-height: 14px; text-align: center;',
+        '  pointer-events: none; }',
+        '.dsh-ann-tobottom { display: inline-flex; align-items: center; justify-content: center;',
+        '  flex: none; width: 28px; height: 28px; padding: 0; border: 0;',
+        '  border-radius: var(--dsw-radius-md, 8px); background: transparent;',
+        '  color: var(--dsw-alias-label-secondary); cursor: pointer; }',
+        '.dsh-ann-tobottom:hover { background: var(--dsw-alias-interactive-bg-hover);',
+        '  color: var(--dsw-alias-label-primary); }',
+        '.dsh-ann-tobottom svg { display: block; width: 16px; height: 16px; }',
+        'body.dsh-ann-tobottom-docked [class*="_toBottomSlot"],',
+        'body.dsh-ann-tobottom-docked button[class*="_toBottom"] { display: none !important; }',
         // 可交互浮层始终使用不透明主题底色；菜单 token 在新版宿主可能带 alpha，
         // 默认状态、键盘聚焦和鼠标悬停都不能让正文穿透影响可读性。
         '@keyframes dsh-ann-fadein { from { opacity: 0; } to { opacity: 1; } }',
@@ -274,6 +302,7 @@ window.__ModuleLoader__.load({
         },
         error: { noSelection: '没有选中的内容' },
         chip: { count: '条批注' },
+        bottom: { label: '回到底部' },
         tip: { title: '批注（{n} 条）', notePrefix: '批注：', del: '删' },
         bubble: { tag: '批注 ×{n}', title: '本消息携带批注（{n} 条）' },
         reply: {
@@ -379,6 +408,7 @@ window.__ModuleLoader__.load({
         },
         error: { noSelection: 'No text selected' },
         chip: { count: ' annotation(s)' },
+        bottom: { label: 'Back to bottom' },
         tip: { title: 'Annotations ({n})', notePrefix: 'Note: ', del: 'Del' },
         bubble: { tag: 'Annotations ×{n}', title: 'This message carries {n} annotation(s)' },
         reply: {
@@ -485,6 +515,7 @@ window.__ModuleLoader__.load({
         // Три формы через «|» — их выбирает plural() по числу; у zh/en форма одна
         // (строка без «|»), поэтому их вывод не меняется.
         chip: { count: ' аннотация| аннотации| аннотаций' },
+        bottom: { label: 'Вернуться вниз' },
         tip: { title: 'Аннотации ({n})', notePrefix: 'Примечание: ', del: 'Удал.' },
         bubble: { tag: 'Аннотации ×{n}', title: 'В этом сообщении аннотаций: {n}' },
         reply: {
@@ -3426,11 +3457,15 @@ window.__ModuleLoader__.load({
         render()
       }
 
-      // ---------- 输入框旁的批注标签（N 条批注 · 悬浮看全部内容） ----------
+      // ---------- 输入框底部工具行的批注计数（N 条批注 · 悬浮看全部内容） ----------
+      var CHIP_FLOAT_STYLE = 'position:fixed;z-index:1150;display:none;align-items:center;gap:4px;height:22px;padding:0 10px;border-radius:11px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:11px;color:var(--dsw-alias-label-primary);cursor:default;animation:dsh-ann-pop .12s var(--ds-ease-in-out, ease);'
       var chipLayer = document.createElement('div')
       chipLayer.setAttribute('data-annotation-chip', '')
-      chipLayer.style.cssText = 'position:fixed;z-index:1150;display:none;align-items:center;gap:4px;height:22px;padding:0 10px;border-radius:11px;border:1px solid var(--dsw-alias-border-inverted);background:var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #2c2c2e));box-shadow:var(--dsw-shadow-lv3);font-family:var(--dsw-font-family,system-ui);font-size:11px;color:var(--dsw-alias-label-primary);cursor:default;animation:dsh-ann-pop .12s var(--ds-ease-in-out, ease);'
+      chipLayer.style.cssText = CHIP_FLOAT_STYLE
       document.body.appendChild(chipLayer)
+      // conversation.input.right 槽位（输入框底部工具行右侧控件组的最左端、模型选择器左侧，
+      // 视觉上接近中间）挂载后接管 chipLayer；卸载时退回 body 上的悬浮位置。
+      var chipSlot = null
       var tipLayer = document.createElement('div')
       tipLayer.setAttribute('data-annotation-tip-layer', '')
       document.body.appendChild(tipLayer)
@@ -3500,6 +3535,21 @@ window.__ModuleLoader__.load({
           return
         }
         chipLayer.textContent = ''
+        // 输入框底部工具行右侧控件组的最左端（视觉上接近中间）：只放批注图标，
+        // 条数作为右上角角标，避免和模型/保存控件抢宽度；悬停仍打开完整列表浮窗。
+        if (chipSlot !== null && chipLayer.parentNode === chipSlot) {
+          chipLayer.appendChild(svgStroke([
+            'M2.5 13.5l.7-3.2L10.8 2.7a1.2 1.2 0 0 1 1.7 0l.8.8a1.2 1.2 0 0 1 0 1.7L5.7 12.8l-3.2.7Z',
+            'M9.9 3.6l2.5 2.5',
+          ], '0 0 16 16'))
+          var badge = document.createElement('span')
+          badge.className = 'dsh-ann-chip-badge'
+          badge.textContent = ui.quotes.length > 99 ? '99+' : String(ui.quotes.length)
+          chipLayer.appendChild(badge)
+          chipLayer.setAttribute('aria-label', t('tip.title', { n: ui.quotes.length }))
+          chipLayer.style.display = 'flex'
+          return
+        }
         var b = document.createElement('b')
         b.style.cssText = 'color:var(--dsw-alias-text-accent,#4c9aff);font-weight:700;'
         b.textContent = String(ui.quotes.length)
@@ -4934,6 +4984,44 @@ window.__ModuleLoader__.load({
         watchInputDraft()
         renderMarkers()
       }
+      // ---------- 其他插件发送后的源批注同步 ----------
+      // 会话看板等插件直接向源会话 prompt，不经过本插件的 Enter 拼稿流程；
+      // 发送成功后通过该事件按 id 移除对应待发送批注。当前会话同步内存与
+      // localStorage；背景会话只改其 localStorage，切回时会重新载入。
+      function removeExternalPendingQuotes(sessionId, ids) {
+        if (sessionId === undefined || ids.length === 0) return
+        var current = readCurrentSessionId()
+        if (current === sessionId) {
+          var kept = ui.quotes.filter(function (q) { return ids.indexOf(q.id) === -1 })
+          if (kept.length === ui.quotes.length) return
+          var removedEditing = ui.editingId !== null && ids.indexOf(ui.editingId) !== -1
+          ui.quotes = kept
+          writeCurrentPendingQuotes()
+          if (removedEditing && ui.mode !== 'closed') closeToolbar()
+          updateChip()
+          renderMarkers()
+          return
+        }
+        var list = readPendingQuotes(sessionId)
+        var next = list.filter(function (q) { return ids.indexOf(q.id) === -1 })
+        if (next.length === list.length) return
+        try {
+          var key = pendingStorageKey(sessionId)
+          if (next.length === 0) localStorage.removeItem(key)
+          else localStorage.setItem(key, stringifyPendingQuotes(next))
+        } catch (err) {
+          console.warn('[annotation] 外部同步待发送批注失败：', err)
+        }
+      }
+      function onBoardRemovePending(event) {
+        var detail = event && event.detail
+        if (!detail || typeof detail.sessionId !== 'string' || !Array.isArray(detail.ids)) return
+        var ids = detail.ids.filter(function (id) { return typeof id === 'string' && id !== '' })
+        if (ids.length === 0) return
+        removeExternalPendingQuotes(detail.sessionId, ids)
+      }
+      window.addEventListener('dsh-annotation:remove-pending', onBoardRemovePending)
+
       var unsubList = null
       var unsubSession = null
       var switchTimer = null
@@ -4954,6 +5042,101 @@ window.__ModuleLoader__.load({
         if (switchTimer !== null) { clearInterval(switchTimer); switchTimer = null }
       }
       var unsub = unsubSessionSwitch
+
+      // ---------- 输入框底部工具行右侧：批注计数 + 官方「回到底部」 ----------
+      // 计数胶囊通过 conversation.input.right 槽位挂进输入框底部工具行右侧控件组
+      // 的最左端（模型选择器左侧，视觉上接近中间）。官方「回到底部」按钮仍在聊天
+      // 视图里按滚动状态渲染；这里检测到它存在时，在计数旁渲染同款图标按钮，点击
+      // 转发给官方按钮，并隐藏聊天视图里的原按钮。
+      var toBottomHiddenRefs = 0
+      function officialToBottomButton() {
+        return document.querySelector('button[class*="_toBottom"], [class*="_toBottomSlot"] button')
+      }
+      function setOfficialToBottomHidden(hidden) {
+        if (typeof document === 'undefined' || document.body === null) return
+        if (hidden) {
+          toBottomHiddenRefs += 1
+          document.body.classList.add('dsh-ann-tobottom-docked')
+        } else {
+          toBottomHiddenRefs = Math.max(0, toBottomHiddenRefs - 1)
+          if (toBottomHiddenRefs === 0) document.body.classList.remove('dsh-ann-tobottom-docked')
+        }
+      }
+      function AnnotationInputRight() {
+        var arrowState = React.useState(function () { return officialToBottomButton() !== null })
+        var arrowVisible = arrowState[0]
+        var setArrowVisible = arrowState[1]
+        var attachChip = React.useCallback(function (host) {
+          if (host === null) {
+            if (chipSlot === null) return
+            var previous = chipSlot
+            chipSlot = null
+            if (chipLayer.parentNode === previous) {
+              chipLayer.className = ''
+              chipLayer.style.cssText = CHIP_FLOAT_STYLE
+              chipLayer.removeAttribute('data-annotation-chip-docked')
+              document.body.appendChild(chipLayer)
+            }
+            updateChip()
+            return
+          }
+          chipSlot = host
+          chipLayer.className = 'dsh-ann-chip-docked'
+          chipLayer.style.cssText = ''
+          chipLayer.setAttribute('data-annotation-chip-docked', '')
+          if (chipLayer.parentNode !== host) host.appendChild(chipLayer)
+          updateChip()
+        }, [])
+        React.useEffect(function () {
+          function check() {
+            var next = officialToBottomButton() !== null
+            setArrowVisible(function (previous) { return previous === next ? previous : next })
+          }
+          check()
+          var timer = setInterval(check, 200)
+          return function () { clearInterval(timer) }
+        }, [])
+        React.useEffect(function () {
+          if (!arrowVisible) return undefined
+          setOfficialToBottomHidden(true)
+          return function () { setOfficialToBottomHidden(false) }
+        }, [arrowVisible])
+        return React.createElement(React.Fragment, null,
+          React.createElement('span', {
+            ref: attachChip,
+            'data-annotation-chip-slot': '',
+            style: { display: 'contents' },
+          }),
+          arrowVisible ? React.createElement('button', {
+            type: 'button',
+            className: 'dsh-ann-tobottom',
+            'data-annotation-to-bottom': '',
+            'aria-label': t('bottom.label'),
+            title: t('bottom.label'),
+            onClick: function () {
+              var official = officialToBottomButton()
+              if (official !== null) official.click()
+            },
+          }, React.createElement('svg', {
+            width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none',
+            'aria-hidden': 'true', xmlns: 'http://www.w3.org/2000/svg',
+          }, React.createElement('path', {
+            d: 'M3.75 6.25 8 10.5l4.25-4.25',
+            stroke: 'currentColor', strokeWidth: 1.4,
+            strokeLinecap: 'round', strokeLinejoin: 'round',
+          }))) : null)
+      }
+      if (React !== null && typeof React.createElement === 'function'
+        && ctx.slots !== undefined && ctx.slots !== null
+        && typeof ctx.slots.inject === 'function') {
+        ctx.slots.inject('conversation.input.right', function () {
+          return ctx.slots.register({
+            name: 'conversation.input.right',
+            id: 'dsh-annotation-right',
+            order: 30,
+          }, AnnotationInputRight)
+        })
+      }
 
       watchInputDraft()
       kickDecorate()
@@ -4983,6 +5166,7 @@ window.__ModuleLoader__.load({
         if (imeClearTimer !== null) { clearTimeout(imeClearTimer); imeClearTimer = null }
         window.removeEventListener('scroll', onLayoutChange, true)
         window.removeEventListener('resize', onLayoutChange)
+        window.removeEventListener('dsh-annotation:remove-pending', onBoardRemovePending)
         host.removeEventListener('pointerdown', onHostPointerDown)
         observer.disconnect()
         if (typeof unsub === 'function') unsub()
@@ -4992,6 +5176,10 @@ window.__ModuleLoader__.load({
         if (decoTimer !== null) { clearInterval(decoTimer); decoTimer = null }
         if (decorateAllPending !== null) { clearTimeout(decorateAllPending); decorateAllPending = null }
         if (composerObserver !== null) composerObserver.disconnect()
+        toBottomHiddenRefs = 0
+        if (typeof document !== 'undefined' && document.body !== null) {
+          document.body.classList.remove('dsh-ann-tobottom-docked')
+        }
         chipLayer.remove()
         tipLayer.remove()
         modeRail.remove()
@@ -5002,7 +5190,7 @@ window.__ModuleLoader__.load({
     }
 
     exports.name = 'dsh-annotation'
-    exports.inject = ['sessions', 'conversation', 'locale', 'uiSession']
+    exports.inject = ['sessions', 'conversation', 'locale', 'uiSession', 'slots']
     exports.apply = apply
 
     return module.exports

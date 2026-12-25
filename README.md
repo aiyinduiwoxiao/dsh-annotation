@@ -27,7 +27,7 @@
 <img width="2940" height="1770" alt="Upstream original example 3" src="https://github.com/user-attachments/assets/8b2610d0-3d00-41be-b314-bac2fe616787" />
 <img width="2940" height="1770" alt="Upstream original example 4" src="https://github.com/user-attachments/assets/9b66deea-3786-4296-9b0d-52873a15f5e1" />
 
-Select any text in an assistant reply to annotate it (the annotation body may be left empty = just mark the passage). Annotations accumulate across messages and turns. An **Annotations ×N** chip appears next to the input box — hover to view all annotations, remove them one by one. Press Enter and the annotation block goes to the model together with whatever question is in the input box. **The annotation block never shows up as text in your own message bubble** — before the question you see an `annotated passage|` chip (up to 3 passages, 32 chars each; hover for all of them; hidden before paint, zero flicker). The model replies with `Annotation 1: …` … `Annotation N: …`, one per annotation, and every Annotation label in the reply is a hoverable chip showing the annotated passage and your note.
+Select any text in an assistant reply to annotate it (the annotation body may be left empty = just mark the passage). Annotations accumulate across messages and turns. An annotation-count icon with a numeric badge sits in the composer's bottom tool row — the leftmost entry of the right-hand control group, just left of the model selector, visually near the middle — hover to view all annotations, remove them one by one. Press Enter and the annotation block goes to the model together with whatever question is in the input box. **The annotation block never shows up as text in your own message bubble** — before the question you see an `annotated passage|` chip (up to 3 passages, 32 chars each; hover for all of them; hidden before paint, zero flicker). The model replies with `Annotation 1: …` … `Annotation N: …`, one per annotation, and every Annotation label in the reply is a hoverable chip showing the annotated passage and your note.
 
 > **Local fork (since 2026-11-24, maintained by 刘俊彦（字镇朴）, MIT)**: the package name and browser module id are `dsh-annotation`.
 > Changes from upstream:
@@ -68,6 +68,8 @@ Select any text in an assistant reply to annotate it (the annotation body may be
 > 7. **Mode order** (1.4.11-fork.18, 2026-12-19): Yes and OK are not merged — Yes confirms the AI's understanding, OK adopts an AI option/proposal; the global rail and per-annotation buttons now run Ask → Yes → OK, and the wheel moves in the same order.
 >
 > 8. **Mode wheel stops at the ends** (1.4.11-fork.19, 2026-12-19): wheel switching no longer wraps; it stops at Ask or OK, so with only three keys an extra notch does not make positioning harder.
+>
+> 9. **Annotation count docked into the composer tool row** (1.4.11-fork.20, 2026-12-25): the annotation count moves from a floating pill above the input to the leftmost entry of the right-hand control group in the composer's bottom tool row (`conversation.input.right`, just left of the model selector, visually near the middle), showing an annotation icon with a numeric badge; hover still opens the full annotation panel. When the official "Back to bottom" button exists, a matching icon button is mirrored next to the count and the original button in the chat view is hidden. After another plugin sends annotations directly, it can clear pending annotations in the source session by id through the `dsh-annotation:remove-pending` event on `window`.
 
 Form: official **bundle plugin** (`dsh.bundle` + a `dsh.client` declaration in package.json, injected into the browser via client-modules; the Node half is an empty implementation). **Zero core changes** — no DSH files are touched; `cordis.patch.yml` only inserts its own id once.
 
@@ -83,7 +85,7 @@ Sidebar file annotations (DSH 0.1.6-alpha.1): select plain text, Markdown, or co
 | Settings switches | **Settings** in the annotation box header: annotate on select, voice on open, outside clicks to save (twice by default / once), and when drag-selecting other text (count as one outside action by default / save and open the next immediately); stored in `localStorage['dsh.annotation.settings.v1']`; the panel reports whether the speech service is available |
 | Numbered marker + highlight | A blue numbered marker + highlight anchored to the passage, viewport-anchored with collision avoidance, never lost when scrolled out of view |
 | Cross-turn collection | Any number of annotations accumulate across messages/turns, numbered from 1 |
-| "Annotations ×N" chip | Small chip beside the input box; hover shows every annotation, deletable individually |
+| Annotation count icon | Leftmost entry of the composer bottom tool row's right-hand control group (left of the model selector, visually near the middle), showing an annotation icon + numeric badge; hover shows every annotation, deletable individually |
 | Enter sends with your message | Annotation block + the question in the input box are sent to the model together (the model receives the full content) |
 | Annotation modes | Mark each annotation Ask / Yes / OK (Yes comes before OK); a global default-mode rail sits left of the message column, overridable per annotation; the block carries `[ask]/[ok]/[yes]` tags; mode controls follow the body font size and switch modes on wheel while hovered (stops at the ends, no wrap) |
 | Quick insert | Only the single characters 何/用/知 remain in the annotation box; click inserts one, while pressing and dragging across characters inserts the joined string at once |
@@ -175,6 +177,8 @@ fork belongs to that category. The self-check commands above are platform-neutra
 - **Click the box to stop recording**: a card click delegate calls `finishVoice()` while `voice.phase === 'recording'`, excluding `button/input/select/label/a/.dsh-ann-settings`; the textarea counts as a regular area, so clicking it stops, transcribes, and inserts the result at the caret
 - **IME-safe**: the Enter interception carries `isComposing` / keyCode 229 guards; never hard-edits the composer textarea's DOM; `setDraft` only assembles the annotation block at the last moment before submit and never clobbers the user's draft
 - **No reliance on send-completion event chains**: bubble decoration uses MutationObserver + polling (`watchInputDraft` can be ineffective before the session is loaded at init; it is only a staging entry)
+- **Source sync after another plugin sends**: listens to the `dsh-annotation:remove-pending` custom event on `window`; `detail` is `{ sessionId, ids }`. For the current session it removes those pending annotations from memory and `localStorage` and refreshes the chip/numbers; for background sessions it only edits their `localStorage`, and they load that on switching back. The session board clears source annotations through this event after a successful send
+- **Composer tool row docking**: the annotation count renders through the `conversation.input.right` slot at the leftmost end of the composer bottom tool row's right-hand control group (left of the model selector, visually near the middle); it shows an icon + numeric badge and hover still opens the full panel. When the official "Back to bottom" button is present, a matching button is mirrored next to the count (clicks forwarded to the official button) and the original in the chat view is hidden; without React or `slots`, it falls back to the body-mounted floating pill
 - **Focus-chat compatible**: works inside the focus conversation view of [dsh-focus-chat](https://github.com/dingyi222666/dsh-focus-chat) — assistant rows there are `[data-focus-flow]` containers with a `*_assistant` CSS-Modules class (plus `data-streaming` while running); selection, annotation, reply chips, and re-anchoring all work in the focus tab alongside the main chat view
 
 ## Developer testing
@@ -191,6 +195,7 @@ npm run check   # build + syntax checks + tests
 
 | Version | Highlights |
 |---|---|
+| v1.4.11-fork.20 | Annotation count moves to the leftmost entry of the composer tool row's right-hand control group (icon + numeric badge); mirrors the official "Back to bottom" button when present; other plugins can clear source annotations after sending via the remove-pending event |
 | v1.4.11-fork.19 | Mode wheel switching stops at the ends instead of wrapping |
 | v1.4.11-fork.18 | Yes and OK stay separate; mode order becomes Ask → Yes → OK across the rail, annotation box, and wheel |
 | v1.4.11-fork.17 | Quick insert drops the word dropdown and keeps only 何/用/知; press and drag across characters to insert the joined string at once |
